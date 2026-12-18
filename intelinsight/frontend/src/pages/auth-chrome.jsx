@@ -1,0 +1,177 @@
+import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { getAuth, postAuth } from "../authApi.js";
+import "./auth-chrome.css";
+
+function getAccountInitials(email) {
+  if (!email) return "";
+  const localPart = email.split("@")[0]?.trim() || "";
+  const parts = localPart.split(/[._-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return localPart.slice(0, 2).toUpperCase();
+}
+
+export function AuthHeader({ showAccountMenu = false }) {
+  const navigate = useNavigate();
+  const accountMenuRef = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const [accountEmail, setAccountEmail] = useState("");
+  const [accountLoading, setAccountLoading] = useState(false);
+  const [accountError, setAccountError] = useState("");
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const closeMenuOnOutsideClick = (event) => {
+      if (!accountMenuRef.current?.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+    const closeMenuOnEscape = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+
+    document.addEventListener("pointerdown", closeMenuOnOutsideClick);
+    document.addEventListener("keydown", closeMenuOnEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", closeMenuOnOutsideClick);
+      document.removeEventListener("keydown", closeMenuOnEscape);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!showAccountMenu || accountEmail) return undefined;
+
+    let active = true;
+    setAccountLoading(true);
+    setAccountError("");
+
+    getAuth("access")
+      .then((account) => {
+        if (active) setAccountEmail(account.email || "");
+      })
+      .catch((error) => {
+        if (active && menuOpen) setAccountError(error.message);
+      })
+      .finally(() => {
+        if (active) setAccountLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [showAccountMenu, menuOpen, accountEmail]);
+
+  const avatarInitials = getAccountInitials(accountEmail);
+
+  const handleSignOut = async () => {
+    setLogoutError("");
+    try {
+      await postAuth("logout", {});
+      navigate("/login", { replace: true });
+    } catch (error) {
+      setLogoutError(error.message);
+    }
+  };
+
+  return (
+    <header className="login-header">
+      <div className="login-brand">
+        <img
+          src="/images/insight_logo2.png"
+          alt="INDEL MONEY Logo"
+          className="brand-logo"
+        />
+      </div>
+      {showAccountMenu && (
+        <div className="account-menu" ref={accountMenuRef}>
+          <button
+            type="button"
+            className="account-menu-trigger"
+            aria-label="Open account menu"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => {
+              setMenuOpen((isOpen) => !isOpen);
+              setLogoutError("");
+            }}
+          >
+            <span className="account-avatar" aria-hidden="true">
+              {avatarInitials ? (
+                <span>{avatarInitials}</span>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 12a4.25 4.25 0 1 0 0-8.5A4.25 4.25 0 0 0 12 12Zm0 2c-3.87 0-7 2.01-7 4.5 0 .83.67 1.5 1.5 1.5h11c.83 0 1.5-.67 1.5-1.5 0-2.49-3.13-4.5-7-4.5Z" />
+                </svg>
+              )}
+              <span className="account-avatar-status" />
+            </span>
+            <svg
+              className={`account-menu-chevron ${menuOpen ? "is-open" : ""}`}
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m6 8 4 4 4-4" />
+            </svg>
+          </button>
+          {menuOpen && (
+            <div className="account-menu-popup" role="menu">
+              <div className="account-menu-identity" role="presentation">
+                {accountLoading ? (
+                  <p className="account-menu-email">Loading account...</p>
+                ) : accountError ? (
+                  <p className="account-menu-error" role="alert">
+                    {accountError}
+                  </p>
+                ) : (
+                  <p className="account-menu-email">
+                    {accountEmail || "Email unavailable"}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigate("/profile");
+                }}
+              >
+                View/edit profile
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleSignOut}
+              >
+                Sign out
+              </button>
+              {logoutError && (
+                <p className="account-menu-error" role="alert">
+                  {logoutError}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </header>
+  );
+}
+
+export function AppFooter({ className = "" }) {
+  return (
+    <footer className={`app-footer ${className}`.trim()}>
+      © 2026 Indel Insight | Designed And Developed By INDEL IT
+    </footer>
+  );
+}
