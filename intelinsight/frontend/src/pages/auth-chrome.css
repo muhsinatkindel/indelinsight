@@ -1,0 +1,174 @@
+.login-header {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px;
+  border-bottom: 1px solid #12387d;
+  background: #17479e;
+  box-sizing: border-box;
+}
+
+.login-brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.login-header .brand-logo {
+  display: block;
+  width: 74px;
+  height: auto;
+}
+
+.account-menu {
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.account-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #17479e;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(18, 56, 125, 0.2);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.account-menu-trigger:hover,
+.account-menu-trigger:focus-visible,
+.account-menu-trigger[aria-expanded="true"] {
+  background: #eef3ff;
+  color: #12387d;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28);
+}
+
+.account-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: #17479e;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  line-height: 1;
+}
+
+.account-avatar svg {
+  width: 16px;
+  height: 16px;
+}
+
+.account-avatar-status {
+  position: static;
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.account-menu-chevron {
+  width: 14px;
+  height: 14px;
+  opacity: 0.9;
+  transition: transform 0.15s ease;
+}
+
+.account-menu-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.account-menu-popup {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 6px;
+  border: 1px solid #d5e0f5;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(0, 43, 110, 0.14);
+}
+
+.account-menu-identity {
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.account-menu-email {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #0e2755;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.account-menu-popup button {
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #1e3a6e;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.account-menu-popup button:hover,
+.account-menu-popup button:focus-visible {
+  background: #eef3ff;
+  color: #00388d;
+}
+
+.account-menu-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+@media (max-width: 600px) {
+  .login-header {
+    padding: 7px 16px;
+  }
+}
+
+.app-footer {
+  width: 100%;
+  flex-shrink: 0;
+  padding: 12px 24px;
+  border-top: 1px solid #dde2f5;
+  background: #ffffff;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.app-footer.app-footer-inline {
+  margin-top: 20px;
+  padding: 10px 16px;
+  border-top: 1px solid #dde2f5;
+  border-radius: 6px;
+}

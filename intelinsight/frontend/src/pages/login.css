@@ -1,0 +1,403 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap");
+
+@keyframes loginFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.login-geo-page {
+  min-height: 100vh;
+  width: 100%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(600px circle at 8% 12%, rgba(14, 116, 144, 0.06) 0%, transparent 65%),
+    radial-gradient(500px circle at 24% 88%, rgba(7, 33, 50, 0.05) 0%, transparent 65%),
+    #ffffff;
+  color: #111827;
+  font-family: "Poppins", sans-serif;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+.login-geo-card {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  background: transparent;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Left Form Pane */
+.login-geo-form-pane {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 64px;
+  box-sizing: border-box;
+}
+
+.login-geo-form-inner {
+  width: 100%;
+  max-width: 390px;
+  animation: loginFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.login-geo-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.login-geo-logo {
+  display: block;
+  width: 118px;
+  height: auto;
+}
+
+.login-geo-eyebrow {
+  padding: 4px 10px;
+  border: 1px solid rgba(14, 116, 144, 0.24);
+  border-radius: 999px;
+  background: rgba(14, 116, 144, 0.08);
+  color: #0e7490;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.login-geo-title {
+  margin: 0 0 8px;
+  color: #0f172a;
+  font-size: 31px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.6px;
+}
+
+.login-geo-subtitle {
+  margin: 0 0 28px;
+  color: #5b6475;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.login-geo-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.login-geo-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  border: 1px solid #fecaca;
+  border-left: 3.5px solid #dc2626;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.login-geo-error .material-symbols-outlined {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.login-geo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.login-geo-field label {
+  color: #1e293b;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.login-geo-required {
+  color: #dc2626;
+}
+
+.login-geo-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.login-geo-field-icon {
+  position: absolute;
+  left: 13px;
+  font-size: 18px;
+  color: #94a3b8;
+  pointer-events: none;
+  transition: color 0.18s ease;
+}
+
+.login-geo-input-wrap:focus-within .login-geo-field-icon {
+  color: #0e7490;
+}
+
+.login-geo-input-wrap input {
+  width: 100%;
+  height: 44px;
+  padding: 9px 40px 9px 40px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+  font: inherit;
+  font-size: 12.5px;
+  box-sizing: border-box;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.login-geo-input-wrap input::placeholder {
+  color: #94a3b8;
+}
+
+.login-geo-input-wrap input:hover {
+  border-color: #cbd5e1;
+  background: #ffffff;
+}
+
+.login-geo-input-wrap input:focus {
+  border-color: #0e7490;
+  background: #ffffff;
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(14, 116, 144, 0.14);
+}
+
+.login-geo-toggle {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.login-geo-toggle:hover,
+.login-geo-toggle:focus-visible {
+  background: #f1f5f9;
+  color: #0f172a;
+  outline: none;
+}
+
+.login-geo-toggle .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.login-geo-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -2px;
+}
+
+.login-geo-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+
+.login-geo-remember input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #0e7490;
+  cursor: pointer;
+}
+
+.login-geo-forgot {
+  color: #0e7490;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.login-geo-forgot:hover {
+  color: #072132;
+  text-decoration: underline;
+}
+
+.login-geo-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 46px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0e7490 0%, #072132 100%);
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(7, 33, 50, 0.28);
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.login-geo-submit:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(7, 33, 50, 0.34);
+}
+
+.login-geo-submit:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 6px 16px rgba(7, 33, 50, 0.24);
+}
+
+.login-geo-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.login-geo-submit-icon {
+  font-size: 18px;
+  transition: transform 0.18s ease;
+}
+
+.login-geo-submit:hover:not(:disabled) .login-geo-submit-icon {
+  transform: translateX(3px);
+}
+
+.login-geo-trust {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid #eef2f7;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.login-geo-trust .material-symbols-outlined {
+  font-size: 16px;
+  color: #0e7490;
+  flex-shrink: 0;
+}
+
+/* Right Half-Circle Geometric Artwork Pane */
+.login-geo-visual-pane {
+  position: relative;
+  background: #072132;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  border-radius: 50% 0 0 50% / 50% 0 0 50%;
+  box-shadow:
+    -12px 0 0 rgba(14, 116, 144, 0.12),
+    -26px 0 0 rgba(7, 33, 50, 0.055),
+    -20px 0 52px rgba(7, 33, 50, 0.22);
+}
+
+.login-geo-artwork {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+  pointer-events: none;
+}
+
+.login-geo-visual-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.08) 0%, transparent 45%),
+    linear-gradient(180deg, transparent 60%, rgba(8, 20, 68, 0.28) 100%);
+  pointer-events: none;
+}
+
+/* Harmonized Footer */
+.login-geo-page .app-footer {
+  position: relative;
+  z-index: 2;
+  padding: 10px 24px;
+  border-top: 1px solid #eef2f7;
+  background: rgba(255, 255, 255, 0.94);
+  color: #64748b;
+  font-size: 11px;
+}
+
+@media (max-width: 820px) {
+  .login-geo-form-pane {
+    padding: 36px 32px;
+  }
+}
+
+@media (max-width: 720px) {
+  .login-geo-card {
+    grid-template-columns: 1fr;
+  }
+
+  .login-geo-visual-pane {
+    order: -1;
+    min-height: 220px;
+    height: 220px;
+    border-radius: 0 0 50% 50% / 0 0 28% 28%;
+    box-shadow:
+      0 10px 0 rgba(14, 116, 144, 0.12),
+      0 18px 36px rgba(7, 33, 50, 0.18);
+  }
+
+  .login-geo-form-pane {
+    padding: 32px 24px 36px;
+  }
+
+  .login-geo-title {
+    font-size: 26px;
+  }
+}
