@@ -794,25 +794,11 @@ export default function DirectoryManagement({
         label: "Department",
         render: (item) => {
           const deptName = item.department?.trim();
-          if (!deptName) {
-            return (
-              <span className="directory-dept-pill is-empty">
-                No department
-              </span>
-            );
-          }
-          const lower = deptName.toLowerCase();
-          let tone = "is-violet";
-          if (lower.includes("it software") || lower.includes("software")) {
-            tone = "is-rose";
-          } else if (lower.includes("business")) {
-            tone = "is-blue";
-          } else if (lower.includes("operation")) {
-            tone = "is-teal";
-          } else if (lower.includes("admin") || lower.includes("infra")) {
-            tone = "is-amber";
-          }
-          return <span className={`directory-dept-pill ${tone}`}>{deptName}</span>;
+          return (
+            <span className="directory-dept-pill">
+              {deptName || "No department"}
+            </span>
+          );
         },
       },
       statusColumn,

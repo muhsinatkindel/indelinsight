@@ -244,41 +244,13 @@
   max-width: 100%;
   padding: 3px 10px;
   border-radius: 999px;
+  background: #ede9fe;
+  color: #5b21b6;
   font-size: 10px;
   font-weight: 600;
   line-height: 1.3;
   white-space: normal;
   word-break: break-word;
-}
-
-.directory-dept-pill.is-empty {
-  background: #e9ecf8;
-  color: #475569;
-}
-
-.directory-dept-pill.is-blue {
-  background: #dce8ff;
-  color: #1e40af;
-}
-
-.directory-dept-pill.is-rose {
-  background: #fce0ef;
-  color: #9d174d;
-}
-
-.directory-dept-pill.is-teal {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.directory-dept-pill.is-amber {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.directory-dept-pill.is-violet {
-  background: #ede9fe;
-  color: #5b21b6;
 }
 
 .directory-branch-table th:nth-child(1) {
@@ -314,23 +286,23 @@
 }
 
 .directory-user-table th:nth-child(1) {
-  width: 7%;
+  width: 5%;
 }
 
 .directory-user-table th:nth-child(2) {
-  width: 13%;
+  width: 12%;
 }
 
 .directory-user-table th:nth-child(3) {
-  width: 18%;
+  width: 26%;
 }
 
 .directory-user-table th:nth-child(4) {
-  width: 11%;
+  width: 8%;
 }
 
 .directory-user-table th:nth-child(5) {
-  width: 11%;
+  width: 12%;
 }
 
 .directory-user-table th:nth-child(6) {
@@ -338,7 +310,7 @@
 }
 
 .directory-user-table th:nth-child(7) {
-  width: 14%;
+  width: 11%;
 }
 
 .directory-user-table th:nth-child(8) {
