@@ -299,6 +299,20 @@ class SharedAuthApiTests(TestCase):
                 f'/api/users/{pending_user.pk}/approve/',
                 {},
             ).status_code,
+            403,
+        )
+
+        it_approver = self.create_it_software_employee(
+            'it-approver-visible@indelmoney.com',
+            user_type='admin',
+            role='Organization User',
+        )
+        self.client.force_login(it_approver)
+        self.assertEqual(
+            self.post_json(
+                f'/api/users/{pending_user.pk}/approve/',
+                {},
+            ).status_code,
             200,
         )
         listed_user = next(
@@ -340,6 +354,16 @@ class SharedAuthApiTests(TestCase):
             email='other-approver@indelmoney.com',
             password='A-strong-example-password-109',
             user_type='admin',
+        )
+        UserProfile.objects.create(
+            user=approver,
+            name='Other IT Approver',
+            role=Role.objects.get(pk=role_id),
+            department=Department.objects.get(pk=department_id),
+            office_code='OFF-SU-APP',
+            employee_code='EMP-SU-APP',
+            address='4 Root Street',
+            phone_number='5551234004',
         )
 
         self.client.force_login(superuser)
@@ -479,6 +503,16 @@ class SharedAuthApiTests(TestCase):
             email='approver@example.com',
             password='A-strong-example-password-100',
             user_type='admin',
+        )
+        UserProfile.objects.create(
+            user=approver,
+            name='User IT Approver',
+            role=self.get_role('Employee'),
+            department=self.get_department('IT Software Department'),
+            office_code='OFF-USR-APP',
+            employee_code='EMP-USR-APP',
+            address='12 IT Street',
+            phone_number='5551234101',
         )
         self.client.force_login(approver)
         approval_response = self.post_json(
@@ -635,6 +669,16 @@ class SharedAuthApiTests(TestCase):
             email='branch-approver@example.com',
             password='A-strong-example-password-100',
             user_type='manager',
+        )
+        UserProfile.objects.create(
+            user=approver,
+            name='Branch IT Approver',
+            role=self.get_role('Employee'),
+            department=self.get_department('IT Software Department'),
+            office_code='OFF-BR-APP',
+            employee_code='EMP-BR-APP',
+            address='13 IT Street',
+            phone_number='5551234102',
         )
         self.client.force_login(approver)
         approval_response = self.post_json(
@@ -1692,6 +1736,42 @@ class SharedAuthApiTests(TestCase):
         )
         base_role = self.get_role('Employee')
         base_dept = self.get_department('Operations')
+        it_dept = self.get_department('IT Software Department')
+        UserProfile.objects.create(
+            user=admin_user,
+            name='Maker Admin',
+            role=base_role,
+            department=it_dept,
+            office_code='OFF-MKR-ADM',
+            employee_code='EMP-MKR-ADM',
+            address='10 Maker Street',
+            phone_number='5551234690',
+        )
+        UserProfile.objects.create(
+            user=other_user,
+            name='Checker IT User',
+            role=base_role,
+            department=it_dept,
+            office_code='OFF-CHK-IT',
+            employee_code='EMP-CHK-IT',
+            address='11 Maker Street',
+            phone_number='5551234691',
+        )
+        non_it_user = User.objects.create_user(
+            email='non-it-checker@indelmoney.com',
+            password='A-strong-example-password-222',
+            user_type='admin',
+        )
+        UserProfile.objects.create(
+            user=non_it_user,
+            name='Non IT User',
+            role=base_role,
+            department=base_dept,
+            office_code='OFF-NON-IT',
+            employee_code='EMP-NON-IT',
+            address='12 Maker Street',
+            phone_number='5551234692',
+        )
 
         self.client.force_login(admin_user)
         dept_res = self.post_json('/api/departments/', {'name': 'Maker Dept'})
@@ -1729,6 +1809,10 @@ class SharedAuthApiTests(TestCase):
             f'/api/users/{created_user.pk}/approve/',
             f'/api/branches/{created_branch.pk}/approve/',
         )
+        for url in add_approve_urls:
+            self.assertEqual(self.post_json(url, {}).status_code, 403)
+
+        self.client.force_login(non_it_user)
         for url in add_approve_urls:
             self.assertEqual(self.post_json(url, {}).status_code, 403)
 
@@ -1771,6 +1855,14 @@ class SharedAuthApiTests(TestCase):
         )
         for res in edit_responses:
             self.assertEqual(res.status_code, 202)
+            edit_id = res.json()['pendingEdit']['id']
+            self.assertEqual(
+                self.post_json(f'/api/pending-edits/{edit_id}/approve/', {}).status_code,
+                403,
+            )
+
+        self.client.force_login(non_it_user)
+        for res in edit_responses:
             edit_id = res.json()['pendingEdit']['id']
             self.assertEqual(
                 self.post_json(f'/api/pending-edits/{edit_id}/approve/', {}).status_code,
@@ -2524,6 +2616,16 @@ class SharedAuthApiTests(TestCase):
             email='dual-approver@indelmoney.com',
             password='Password123!',
             user_type='admin',
+        )
+        UserProfile.objects.create(
+            user=approver,
+            name='Dual IT Approver',
+            role=self.get_role('Employee'),
+            department=self.get_department('IT Software Department'),
+            office_code='OFF-DUAL-APP',
+            employee_code='EMP-DUAL-APP',
+            address='14 IT Street',
+            phone_number='5555000099',
         )
         self.client.force_login(approver)
         self.assertEqual(

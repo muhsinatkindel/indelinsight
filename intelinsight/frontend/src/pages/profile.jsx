@@ -119,7 +119,7 @@ export default function Profile() {
                 )}
               </dl>
               <p className="directory-approval-note">
-                A third active user must approve these changes.
+                Another active user in the IT Software Department must approve these changes.
               </p>
             </section>
           )}

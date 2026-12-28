@@ -12,11 +12,25 @@ const catalogs = {
     label: "Department",
     endpoint: "departments",
     maxLength: 150,
+    icon: "apartment",
+    iconTone: "is-departments",
+    description: "View departments for user registration.",
   },
   roles: {
     label: "Role",
     endpoint: "roles",
     maxLength: 100,
+    icon: "badge",
+    iconTone: "is-roles",
+    description: "View roles for user registration.",
+  },
+  workstreams: {
+    label: "Workstream",
+    endpoint: "workstreams",
+    maxLength: 150,
+    icon: "account_tree",
+    iconTone: "is-workstreams",
+    description: "Add and view workstreams.",
   },
 };
 
@@ -24,7 +38,8 @@ const CATALOG_PAGE_SIZE = 10;
 
 export default function CatalogManagement({ type }) {
   const navigate = useNavigate();
-  const { label, endpoint, maxLength } = catalogs[type];
+  const { label, endpoint, maxLength, icon, iconTone, description } =
+    catalogs[type];
   const [items, setItems] = useState([]);
   const [profile, setProfile] = useState(null);
   const [canAdd, setCanAdd] = useState(false);
@@ -103,19 +118,16 @@ export default function CatalogManagement({ type }) {
           name: name.trim(),
         };
         setItems((current) =>
-          current
-            .map((item) => (item.id === editingItem.id ? updatedItem : item))
-            .sort((first, second) => first.name.localeCompare(second.name)),
+          current.map((item) =>
+            item.id === editingItem.id ? updatedItem : item,
+          ),
         );
         setNotice(result.message);
         setEditingItem(null);
       } else {
         const result = await postAuth(endpoint, { name });
-        setItems((current) =>
-          [...current, result.item].sort((first, second) =>
-            first.name.localeCompare(second.name),
-          ),
-        );
+        setItems((current) => [result.item, ...current]);
+        setCurrentPage(1);
         setNotice(result.message);
       }
       setName("");
@@ -176,22 +188,33 @@ export default function CatalogManagement({ type }) {
   const createdByOptions = Array.from(
     new Set(items.map((item) => item.createdBy).filter(Boolean)),
   ).sort((a, b) => a.localeCompare(b));
+  const byNewestDesc = (first, second) => {
+    const firstTime = first.createdAt ? new Date(first.createdAt).getTime() : 0;
+    const secondTime = second.createdAt
+      ? new Date(second.createdAt).getTime()
+      : 0;
+    if (secondTime !== firstTime) return secondTime - firstTime;
+    return (second.id || 0) - (first.id || 0);
+  };
+
   const normalizedNameFilter = nameFilter.trim().toLowerCase();
-  const filteredItems = items.filter((item) => {
-    const matchesStatus =
-      statusFilter === "all" ||
-      (statusFilter === "inactive"
-        ? item.status === "inactive"
-        : item.status !== "inactive");
-    const matchesName =
-      !normalizedNameFilter ||
-      item.name.toLowerCase().includes(normalizedNameFilter);
-    const matchesCreatedBy =
-      !createdByFilter || (item.createdBy || "") === createdByFilter;
-    const matchesCreatedAt =
-      !createdAtFilter || toLocalDateKey(item.createdAt) === createdAtFilter;
-    return matchesStatus && matchesName && matchesCreatedBy && matchesCreatedAt;
-  });
+  const filteredItems = items
+    .filter((item) => {
+      const matchesStatus =
+        statusFilter === "all" ||
+        (statusFilter === "inactive"
+          ? item.status === "inactive"
+          : item.status !== "inactive");
+      const matchesName =
+        !normalizedNameFilter ||
+        item.name.toLowerCase().includes(normalizedNameFilter);
+      const matchesCreatedBy =
+        !createdByFilter || (item.createdBy || "") === createdByFilter;
+      const matchesCreatedAt =
+        !createdAtFilter || toLocalDateKey(item.createdAt) === createdAtFilter;
+      return matchesStatus && matchesName && matchesCreatedBy && matchesCreatedAt;
+    })
+    .sort(byNewestDesc);
   const hasActiveFilters =
     Boolean(normalizedNameFilter) ||
     statusFilter !== "all" ||
@@ -276,15 +299,19 @@ export default function CatalogManagement({ type }) {
         {!isInactive && (
           <button
             type="button"
-            className="directory-edit-button"
+            className="directory-edit-button is-icon-only"
             onClick={() => startEditing(item)}
+            aria-label={`Edit ${label.toLowerCase()}`}
+            title="Edit"
           >
-            Edit
+            <span className="material-symbols-outlined" aria-hidden="true">
+              edit
+            </span>
           </button>
         )}
         <button
           type="button"
-          className="directory-status-toggle"
+          className={`directory-status-toggle ${isInactive ? "is-active-action" : "is-restrict-action"}`}
           disabled={statusUpdatingId === item.id}
           onClick={() => toggleStatus(item)}
         >
@@ -292,7 +319,7 @@ export default function CatalogManagement({ type }) {
             ? "Updating..."
             : isInactive
               ? "Active"
-              : "Inactive"}
+              : "Restrict"}
         </button>
       </div>
     );
@@ -302,12 +329,18 @@ export default function CatalogManagement({ type }) {
     <AppShell>
       <main className="registration-page catalog-page">
         <section className="registration-card catalog-card">
-          <header className="registration-header catalog-header">
-            <div>
-              <h1>{label}s</h1>
-              <p className="registration-intro">
-                View {label.toLowerCase()}s for user registration.
-              </p>
+          <header className="registration-header catalog-header catalog-hero-header">
+            <div className="catalog-title-group">
+              <span
+                className={`catalog-title-icon ${iconTone}`}
+                aria-hidden="true"
+              >
+                <span className="material-symbols-outlined">{icon}</span>
+              </span>
+              <div>
+                <h1>{label}s</h1>
+                <p className="registration-intro">{description}</p>
+              </div>
             </div>
             {canAdd && !loading && (
               <button
@@ -317,10 +350,42 @@ export default function CatalogManagement({ type }) {
                 aria-controls="catalog-add-form"
                 onClick={toggleAddForm}
               >
-                Add New
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  add
+                </span>
+                <span>Add New</span>
               </button>
             )}
           </header>
+
+          {!loading && !error && (
+            <div className="catalog-stat-strip" role="region" aria-label={`${label}s summary`}>
+              {[
+                { key: "all", label: `Total ${label}s`, value: items.length, icon, tone: "is-total" },
+                { key: "active", label: "Active", value: activeItems.length, icon: "check_circle", tone: "is-active" },
+                { key: "inactive", label: "Inactive", value: inactiveItems.length, icon: "block", tone: "is-inactive" },
+              ].map((stat) => {
+                const isSelected = statusFilter === stat.key;
+                return (
+                  <button
+                    key={stat.key}
+                    type="button"
+                    className={`catalog-stat-card ${stat.tone} ${isSelected ? "is-selected" : ""}`}
+                    aria-pressed={isSelected}
+                    onClick={() => changeStatusFilter(stat.key)}
+                  >
+                    <span className="catalog-stat-icon" aria-hidden="true">
+                      <span className="material-symbols-outlined">{stat.icon}</span>
+                    </span>
+                    <span className="catalog-stat-meta">
+                      <span className="catalog-stat-label">{stat.label}</span>
+                      <strong className="catalog-stat-value">{stat.value}</strong>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {!canAdd && !loading && !error && (
             <p className="directory-permission-note">
@@ -341,6 +406,9 @@ export default function CatalogManagement({ type }) {
                   type="text"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   maxLength={maxLength}
                   required
                 />
@@ -478,8 +546,13 @@ export default function CatalogManagement({ type }) {
                         <td>{item.id}</td>
                         <td>{item.name}</td>
                         <td>
-                          <span>
-                            {item.status === "active" ? "Active" : "Inactive"}
+                          <span
+                            className={`catalog-status-pill ${item.status === "active" ? "is-active" : "is-inactive"}`}
+                          >
+                            <span className="catalog-status-dot" aria-hidden="true" />
+                            <span>
+                              {item.status === "active" ? "Active" : "Inactive"}
+                            </span>
                           </span>
                         </td>
                         <td>{item.createdBy || "Not recorded"}</td>

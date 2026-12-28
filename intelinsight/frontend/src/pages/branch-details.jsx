@@ -23,6 +23,7 @@ const initialForm = {
   role: "",
   branchCode: "",
   phone: "",
+  state: "",
   address: "",
   ...INITIAL_BRANCH_MAPPING_FORM,
 };
@@ -35,6 +36,7 @@ export default function BranchDetails() {
   const [mappingOptions, setMappingOptions] = useState(
     EMPTY_BRANCH_MAPPING_OPTIONS,
   );
+  const [states, setStates] = useState([]);
   const [canManage, setCanManage] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -75,6 +77,7 @@ export default function BranchDetails() {
         setBranch(branchRes.item);
         setProfile(accessRes);
         setCanManage(canManageDirectory(accessRes));
+        setStates(optionsRes?.states || []);
         setMappingOptions({
           ...EMPTY_BRANCH_MAPPING_OPTIONS,
           ...(optionsRes?.branchMappingOptions || {}),
@@ -117,6 +120,7 @@ export default function BranchDetails() {
       role: branch.role || "",
       branchCode: branch.branchCode || "",
       phone: branch.phone || "",
+      state: String(branch.stateId ?? ""),
       address: branch.address || "",
       ...mappingValues,
     });
@@ -338,7 +342,7 @@ export default function BranchDetails() {
                   {showStatusToggle && (
                     <button
                       type="button"
-                      className="directory-status-toggle"
+                      className={`directory-status-toggle ${isInactive ? "is-active-action" : "is-restrict-action"}`}
                       onClick={toggleStatus}
                       disabled={updatingStatus}
                     >
@@ -346,7 +350,7 @@ export default function BranchDetails() {
                         ? "Updating..."
                         : isInactive
                           ? "Active"
-                          : "Inactive"}
+                          : "Restrict"}
                     </button>
                   )}
                 </div>
@@ -413,6 +417,21 @@ export default function BranchDetails() {
                       onChange={handleChange}
                       required
                     />
+                  </label>
+                  <label>
+                    State
+                    <select
+                      name="state"
+                      value={form.state}
+                      onChange={handleChange}
+                    >
+                      <option value="">Select State</option>
+                      {states.map((stateItem) => (
+                        <option key={stateItem.id} value={stateItem.id}>
+                          {stateItem.name}
+                        </option>
+                      ))}
+                    </select>
                   </label>
 
                   {BRANCH_MAPPING_GROUPS.map((group) => (
@@ -553,6 +572,10 @@ export default function BranchDetails() {
                         <tr>
                           <th scope="row">Phone</th>
                           <td>{branch.phone || "Not provided"}</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">State</th>
+                          <td>{branch.state || "Not provided"}</td>
                         </tr>
                         <tr>
                           <th scope="row">Address</th>

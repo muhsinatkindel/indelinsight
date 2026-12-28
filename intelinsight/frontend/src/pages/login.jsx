@@ -1,8 +1,13 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { postAuth } from "../authApi.js";
-import { AppFooter } from "./auth-chrome.jsx";
 import "./login.css";
+
+const SHOWCASE_SLIDES = [
+  { src: "/images/login.png", alt: "INDEL Insight workspace" },
+  { src: "/images/gold.gif", alt: "Gold loan showcase" },
+  { src: "/images/3.png", alt: "INDEL Insight overview" },
+];
 
 export default function Login() {
   const navigate = useNavigate();
@@ -11,6 +16,16 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ email: "", password: "" });
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
+
+  useEffect(() => {
+    if (carouselPaused) return undefined;
+    const timerId = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % SHOWCASE_SLIDES.length);
+    }, 2000);
+    return () => window.clearInterval(timerId);
+  }, [carouselPaused]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -33,28 +48,28 @@ export default function Login() {
   };
 
   return (
-    <div className="login-geo-page">
-      <div className="login-geo-card">
-        <main className="login-geo-form-pane">
-          <div className="login-geo-form-inner">
-            <div className="login-geo-brand">
+    <div className="login-ref-page">
+      <div className="login-ref-card">
+        <main className="login-ref-left">
+          <div className="login-ref-form-wrap">
+            <div className="login-ref-brand">
               <img
                 src="/images/insight_logo.png"
                 alt="INDEL Insight"
-                className="login-geo-logo"
+                className="login-ref-logo"
               />
-              <span className="login-geo-eyebrow">Corporate Portal</span>
+              {/* <span className="login-ref-portal-pill">Corporate Portal</span> */}
             </div>
 
-            <h1 className="login-geo-title">Welcome back!</h1>
-            <p className="login-geo-subtitle">
-              Sign in with your corporate credentials to access your INDEL
-              Insight workspace.
+            <div className="login-ref-title-accent" aria-hidden="true" />
+            <h1 className="login-ref-title">Welcome to INDEL Insight</h1>
+            <p className="login-ref-subtitle">
+              Enter your corporate credentials to access your workspace
             </p>
 
-            <form className="login-geo-form" onSubmit={handleSubmit}>
+            <form className="login-ref-form" onSubmit={handleSubmit}>
               {error && (
-                <div className="login-geo-error" role="alert">
+                <div className="login-ref-error" role="alert">
                   <span className="material-symbols-outlined" aria-hidden="true">
                     error
                   </span>
@@ -62,13 +77,13 @@ export default function Login() {
                 </div>
               )}
 
-              <div className="login-geo-field">
+              <div className="login-ref-field">
                 <label htmlFor="login-email">
-                  Email <span className="login-geo-required">*</span>
+                  Email Address <span className="login-ref-required">*</span>
                 </label>
-                <div className="login-geo-input-wrap">
+                <div className="login-ref-input-wrap">
                   <span
-                    className="material-symbols-outlined login-geo-field-icon"
+                    className="material-symbols-outlined login-ref-field-icon"
                     aria-hidden="true"
                   >
                     mail
@@ -80,19 +95,19 @@ export default function Login() {
                     autoComplete="email"
                     value={form.email}
                     onChange={handleChange}
-                    placeholder="Enter your mail address"
+                    placeholder="name@indelmoney.com"
                     required
                   />
                 </div>
               </div>
 
-              <div className="login-geo-field">
+              <div className="login-ref-field">
                 <label htmlFor="login-password">
-                  Password <span className="login-geo-required">*</span>
+                  Password <span className="login-ref-required">*</span>
                 </label>
-                <div className="login-geo-input-wrap">
+                <div className="login-ref-input-wrap">
                   <span
-                    className="material-symbols-outlined login-geo-field-icon"
+                    className="material-symbols-outlined login-ref-field-icon"
                     aria-hidden="true"
                   >
                     lock
@@ -104,12 +119,12 @@ export default function Login() {
                     autoComplete="current-password"
                     value={form.password}
                     onChange={handleChange}
-                    placeholder="Enter password"
+                    placeholder="Enter your password"
                     required
                   />
                   <button
                     type="button"
-                    className="login-geo-toggle"
+                    className="login-ref-toggle"
                     onClick={() => setShowPassword((shown) => !shown)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
@@ -123,8 +138,8 @@ export default function Login() {
                 </div>
               </div>
 
-              <div className="login-geo-meta">
-                <label className="login-geo-remember">
+              <div className="login-ref-meta">
+                <label className="login-ref-remember">
                   <input
                     type="checkbox"
                     checked={remember}
@@ -132,47 +147,134 @@ export default function Login() {
                   />
                   <span>Remember me</span>
                 </label>
-                <Link to="/forgot-password" className="login-geo-forgot">
+                <Link to="/forgot-password" className="login-ref-forgot">
                   Forgot password?
                 </Link>
               </div>
 
               <button
                 type="submit"
-                className="login-geo-submit"
+                className="login-ref-submit"
                 disabled={loading}
               >
-                <span>{loading ? "Logging in..." : "Log In"}</span>
-                {!loading && (
-                  <span
-                    className="material-symbols-outlined login-geo-submit-icon"
-                    aria-hidden="true"
-                  >
-                    arrow_forward
-                  </span>
-                )}
+                <span>{loading ? "Signing in..." : "Sign In"}</span>
+
               </button>
             </form>
 
-            <div className="login-geo-trust">
-              <span className="material-symbols-outlined" aria-hidden="true">
+            {/* <p className="login-ref-help">
+              Need help?{" "}
+              <span className="login-ref-help-link">Contact IT Support</span>
+            </p> */}
+
+            <footer className="login-ref-footer">
+              {/* <span className="material-symbols-outlined" aria-hidden="true">
                 verified_user
-              </span>
+              </span> */}
               <span>© 2026 Indel Insight | Designed And Developed By INDEL IT</span>
-            </div>
+            </footer>
           </div>
         </main>
 
-        <aside className="login-geo-visual-pane" aria-hidden="true">
-          <img
-            src="/images/login.png"
-            alt=""
-            className="login-geo-artwork"
-          />
-          <div className="login-geo-visual-scrim" />
+        <aside className="login-ref-right">
+          <svg
+            className="login-ref-curve"
+            viewBox="0 0 180 700"
+            preserveAspectRatio="none"
+            focusable="false"
+          >
+            <path
+              d="M0,0 L120,0 C-18,190 -18,510 120,700 L0,700 Z"
+              fill="#ffffff"
+            />
+            <path
+              d="M120,0 C-18,190 -18,510 120,700 L156,700 C18,510 18,190 156,0 Z"
+              fill="rgba(110, 146, 208, 0.38)"
+            />
+          </svg>
+
+          <div className="login-ref-visual-inner">
+            <div className="login-ref-showcase">
+              <span className="login-ref-float-icon is-left">
+                <span className="material-symbols-outlined">trending_up</span>
+              </span>
+              <span className="login-ref-float-icon is-right">
+                <span className="material-symbols-outlined">balance</span>
+              </span>
+
+              <div
+                className="login-ref-photo-frame"
+                onMouseEnter={() => setCarouselPaused(true)}
+                onMouseLeave={() => setCarouselPaused(false)}
+              >
+                {SHOWCASE_SLIDES.map((slide, index) => (
+                  <img
+                    key={slide.src}
+                    src={slide.src}
+                    alt={slide.alt}
+                    className={`login-ref-photo login-ref-carousel-slide ${
+                      index === activeSlide ? "is-active" : ""
+                    }`}
+                  />
+                ))}
+                <div
+                  className="login-ref-carousel-dots"
+                  role="tablist"
+                  aria-label="Login showcase slides"
+                >
+                  {SHOWCASE_SLIDES.map((slide, index) => (
+                    <button
+                      key={slide.src}
+                      type="button"
+                      role="tab"
+                      aria-selected={index === activeSlide}
+                      aria-label={`Show slide ${index + 1}`}
+                      className={`login-ref-carousel-dot ${
+                        index === activeSlide ? "is-active" : ""
+                      }`}
+                      onClick={() => setActiveSlide(index)}
+                    />
+                  ))}
+                </div>
+                <span
+                  key={`${activeSlide}-${carouselPaused ? "paused" : "play"}`}
+                  className={`login-ref-carousel-progress ${
+                    carouselPaused ? "is-paused" : ""
+                  }`}
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="login-ref-workspace-badge">
+                <span className="material-symbols-outlined">shield</span>
+                <div>
+                  <strong>Secure NBFC Corporate Workspace</strong>
+                  <span>Enterprise Grade Protection • Role-Based Access</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="login-ref-chips">
+              <div className="login-ref-chips-row">
+                <span className="login-ref-chip">
+                  <span className="material-symbols-outlined">account_balance</span>
+                  <span>Branch Operations</span>
+                </span>
+                <span className="login-ref-chip">
+                  <span className="material-symbols-outlined">verified_user</span>
+                  <span>Approval Workflow</span>
+                </span>
+              </div>
+              <div className="login-ref-chips-row">
+                <span className="login-ref-chip">
+                  <span className="material-symbols-outlined">edit_document</span>
+                  <span>Audit Logging</span>
+                </span>
+              </div>
+            </div>
+          </div>
         </aside>
       </div>
-      <AppFooter />
     </div>
   );
 }

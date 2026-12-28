@@ -31,8 +31,10 @@ from .models import (
     PendingEdit,
     PasswordResetChallenge,
     Role,
+    State,
     User,
     UserProfile,
+    Workstream,
 )
 
 
@@ -215,6 +217,36 @@ def _parse_active_roles(data):
     return [roles_by_id[role_id] for role_id in role_ids], None
 
 
+def _resolve_state(data, required=False):
+    raw = data.get('state', '')
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        if required:
+            return None, JsonResponse(
+                {'error': 'Select a state.', 'field': 'state'},
+                status=400,
+            )
+        return None, None
+    if isinstance(raw, bool) or not isinstance(raw, (str, int)):
+        return None, JsonResponse(
+            {'error': 'Select a valid state.', 'field': 'state'},
+            status=400,
+        )
+    try:
+        state_id = int(str(raw).strip())
+    except (TypeError, ValueError):
+        return None, JsonResponse(
+            {'error': 'Select a valid state.', 'field': 'state'},
+            status=400,
+        )
+    state = State.objects.filter(pk=state_id).first()
+    if state is None:
+        return None, JsonResponse(
+            {'error': 'Select a valid state.', 'field': 'state'},
+            status=400,
+        )
+    return state, None
+
+
 def _branch_mapping_candidates(role_name, short_label=''):
     name_match = Q(name__iexact=role_name)
     if short_label:
@@ -383,6 +415,9 @@ def registration_options(request):
         'departments': list(
             Department.objects.filter(status='active').values('id', 'name')
         ),
+        'states': list(
+            State.objects.values('id', 'name')
+        ),
         'branchMappingOptions': _branch_mapping_options(),
     })
 
@@ -521,7 +556,10 @@ def _manage_catalog_items(request, model, label):
         return access_error
 
     if request.method == 'GET':
-        catalog_items = model.objects.select_related('created_by')
+        catalog_items = model.objects.select_related('created_by').order_by(
+            '-created_at',
+            '-id',
+        )
         return JsonResponse({
             'items': [_catalog_item_data(item) for item in catalog_items],
         })
@@ -590,6 +628,11 @@ def manage_departments(request):
 @require_http_methods(['GET', 'POST'])
 def manage_roles(request):
     return _manage_catalog_items(request, Role, 'Role')
+
+
+@require_http_methods(['GET', 'POST'])
+def manage_workstreams(request):
+    return _manage_catalog_items(request, Workstream, 'Workstream')
 
 
 def _edit_catalog_item(request, model, item_id, label):
@@ -668,6 +711,16 @@ def edit_role(request, role_id):
     )
 
 
+@require_http_methods(['PATCH'])
+def edit_workstream(request, workstream_id):
+    return _edit_catalog_item(
+        request,
+        Workstream,
+        workstream_id,
+        'Workstream',
+    )
+
+
 def _parse_requested_status(request):
     data = _json_data(request)
     if data is None:
@@ -731,6 +784,16 @@ def toggle_role_status(request, role_id):
     )
 
 
+@require_http_methods(['PATCH'])
+def toggle_workstream_status(request, workstream_id):
+    return _toggle_catalog_status(
+        request,
+        Workstream,
+        workstream_id,
+        'Workstream',
+    )
+
+
 def _assigned_branches_for_users(user_ids):
     if not user_ids:
         return {}
@@ -789,7 +852,7 @@ def list_users(request):
         'user__approved_by',
         'role',
         'department',
-    ).prefetch_related('roles').order_by('name'))
+    ).prefetch_related('roles').order_by('-user__created_at', '-user_id'))
     user_ids = [profile.user_id for profile in profiles]
     pending_edits = _pending_edits_for('user', user_ids)
     latest_approved_edits = _latest_approved_edits_for('user', user_ids)
@@ -871,6 +934,8 @@ def _serialize_branch(profile, pending_edit=None, latest_edit=None):
         'branchCode': profile.branch_code,
         'address': profile.address,
         'phone': profile.phone_number,
+        'stateId': profile.state_id,
+        'state': profile.state.name if profile.state_id else '',
         **_branch_mapping_data(profile),
         'createdById': profile.user.created_by_id,
         'createdBy': (
@@ -903,6 +968,7 @@ def _branch_queryset():
         'user',
         'user__created_by',
         'user__approved_by',
+        'state',
         'business_head__user_profile',
         'state_head__user_profile',
         'senior_regional_manager__user_profile',
@@ -925,7 +991,7 @@ def list_branches(request):
     if access_error:
         return access_error
 
-    profiles = list(_branch_queryset().order_by('name'))
+    profiles = list(_branch_queryset().order_by('-user__created_at', '-user_id'))
     branch_ids = [profile.user_id for profile in profiles]
     pending_edits = _pending_edits_for('branch', branch_ids)
     latest_approved_edits = _latest_approved_edits_for('branch', branch_ids)
@@ -957,6 +1023,10 @@ def _approval_access_error(request):
             },
             status=403,
         )
+    if not _is_it_software_user(request.user):
+        return _it_software_branch_error(
+            'Only another active user in the IT Software Department can approve entries.'
+        )
     return None
 
 
@@ -965,9 +1035,9 @@ def _edit_conflict(message):
 
 
 def _pending_edit_approval_error(request, edit):
-    if edit.target_type == 'branch' and not _is_it_software_user(request.user):
+    if not _is_it_software_user(request.user):
         return _it_software_branch_error(
-            'Only another active user in the IT Software Department can approve branch edits.'
+            'Only another active user in the IT Software Department can approve edits.'
         )
     if edit.created_by_id == request.user.pk:
         return JsonResponse(
@@ -982,7 +1052,7 @@ def _pending_edit_approval_error(request, edit):
             {
                 'error': (
                     'You cannot approve an edit to your own account. '
-                    'A third person must approve these changes.'
+                    'Another active user in the IT Software Department must approve these changes.'
                 ),
             },
             status=403,
@@ -1199,6 +1269,18 @@ def approve_pending_edit(request, edit_id):
                     'phone',
                     profile.phone_number,
                 )
+                if 'state' in changes:
+                    state_id = changes['state']
+                    if state_id is None:
+                        profile.state = None
+                    else:
+                        next_state = State.objects.filter(pk=state_id).first()
+                        if next_state is None:
+                            return _edit_conflict(
+                                'The selected state is no longer available; '
+                                'the edit remains pending.'
+                            )
+                        profile.state = next_state
                 for model_attr, assigned_user in mapping_updates.items():
                     setattr(profile, model_attr, assigned_user)
                 profile.save()
@@ -1218,6 +1300,10 @@ def approve_pending_edit(request, edit_id):
 
 
 def _approve_account(request, user, label):
+    if not _is_it_software_user(request.user):
+        return _it_software_branch_error(
+            'Only another active user in the IT Software Department can approve entries.'
+        )
     if user.pk == request.user.pk or user.created_by_id == request.user.pk:
         return JsonResponse(
             {'error': 'You cannot approve an account that you created.'},
@@ -1619,6 +1705,13 @@ def edit_branch(request, branch_id):
     if mapping_error:
         return mapping_error
 
+    state_provided = 'state' in data
+    resolved_state = profile.state
+    if state_provided:
+        resolved_state, state_error = _resolve_state(data, required=False)
+        if state_error:
+            return state_error
+
     proposed = {
         'email': email,
         'name': fields['name'],
@@ -1652,6 +1745,13 @@ def edit_branch(request, branch_id):
     display_changes = {
         labels[field]: value for field, value in changes.items()
     }
+    if state_provided:
+        next_state_id = resolved_state.pk if resolved_state else None
+        if profile.state_id != next_state_id:
+            changes['state'] = next_state_id
+            display_changes['State'] = (
+                resolved_state.name if resolved_state else 'No state'
+            )
     mapping_labels = {
         payload_key: label
         for payload_key, _attr, _role, label, _short in BRANCH_MAPPING_FIELDS
@@ -1684,6 +1784,8 @@ def edit_branch(request, branch_id):
             profile.branch_code = fields['branchCode']
             profile.address = fields['address']
             profile.phone_number = fields['phone']
+            if state_provided:
+                profile.state = resolved_state
             for (
                 _payload_key,
                 (model_attr, assigned_user, _role_name, _short_label),
@@ -2101,6 +2203,11 @@ def validate_branch_registration(request):
     if field_errors:
         return _validation_error_response(field_errors, status=400)
 
+    if 'state' in data or State.objects.exists():
+        _state, state_error = _resolve_state(data, required=State.objects.exists())
+        if state_error:
+            return state_error
+
     duplicate_errors = {}
     if BranchProfile.objects.filter(
         name__iexact=fields['branchName']
@@ -2182,6 +2289,13 @@ def register_branch(request):
     if mapping_error:
         return mapping_error
 
+    resolved_state, state_error = _resolve_state(
+        data,
+        required='state' in data,
+    )
+    if state_error:
+        return state_error
+
     default_branch_name = ''.join(fields['branchName'].split()).lower()
     password, password_error = _resolve_registration_password(
         data,
@@ -2210,6 +2324,7 @@ def register_branch(request):
                 branch_code=fields['branchCode'],
                 address=fields['address'],
                 phone_number=fields['phone'],
+                state=resolved_state,
                 **{
                     model_attr: assigned_user
                     for model_attr, assigned_user, _role, _short in mapping_resolved.values()

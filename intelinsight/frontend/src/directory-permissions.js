@@ -27,6 +27,7 @@ export function canApproveAccount(profile, account) {
   const isApproved = account.isApproved ?? account.isActive;
   return (
     canManageDirectory(profile) &&
+    isItSoftwareDepartment(profile) &&
     profile.id !== account.createdById &&
     profile.id !== account.id &&
     isApproved === false
@@ -35,17 +36,13 @@ export function canApproveAccount(profile, account) {
 
 export function canApprovePendingEdit(profile, pendingEdit, account = null) {
   const targetId = account?.id ?? pendingEdit?.targetId;
-  const isBranch =
-    account?.userType === "branch" || account?.branchCode !== undefined;
   if (
     !canManageDirectory(profile) ||
+    !isItSoftwareDepartment(profile) ||
     profile.id === pendingEdit.createdById ||
     profile.id === targetId
   ) {
     return false;
-  }
-  if (isBranch) {
-    return isItSoftwareDepartment(profile);
   }
   return true;
 }

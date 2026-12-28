@@ -154,6 +154,10 @@ export function validateBranchRegistrationStepOne(form) {
   const addressError = validateAddress(form.address);
   if (addressError) errors.address = addressError;
 
+  if (!String(form.state || "").trim()) {
+    errors.state = "Select a state.";
+  }
+
   return errors;
 }
 

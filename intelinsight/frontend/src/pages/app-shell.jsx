@@ -58,13 +58,13 @@ export default function AppShell({ children }) {
       links: [
         ...(canManage
           ? [
-              {
-                to: "/register/user",
-                label: "Add New User",
-                icon: "person_add",
-                end: true,
-              },
-            ]
+            {
+              to: "/register/user",
+              label: "Add New User",
+              icon: "person_add",
+              end: true,
+            },
+          ]
           : []),
         {
           to: "/users",
@@ -81,13 +81,13 @@ export default function AppShell({ children }) {
       links: [
         ...(canManage
           ? [
-              {
-                to: "/register/branch",
-                label: "Add New Branch",
-                icon: "add_business",
-                end: true,
-              },
-            ]
+            {
+              to: "/register/branch",
+              label: "Add New Branch",
+              icon: "add_business",
+              end: true,
+            },
+          ]
           : []),
         {
           to: "/branches",
@@ -109,12 +109,13 @@ export default function AppShell({ children }) {
           aria-controls={group.subnavId}
           onClick={() => toggleGroup(group.key)}
         >
-          <span className="material-symbols-outlined">{group.icon}</span>
+          <span className="sidebar-icon-wrap" aria-hidden="true">
+            <span className="material-symbols-outlined">{group.icon}</span>
+          </span>
           <span>{group.label}</span>
           <span
-            className={`material-symbols-outlined sidebar-chevron ${
-              isOpen ? "is-open" : ""
-            }`}
+            className={`material-symbols-outlined sidebar-chevron ${isOpen ? "is-open" : ""
+              }`}
             aria-hidden="true"
           >
             expand_more
@@ -160,6 +161,7 @@ export default function AppShell({ children }) {
       <div className="dashboard-shell">
         <aside className="dashboard-sidebar" aria-label="Sidebar Navigation">
           <div className="sidebar-section">
+            <span className="sidebar-label">Overview</span>
             <nav className="sidebar-nav">
               <NavLink
                 to="/dashboard"
@@ -168,7 +170,9 @@ export default function AppShell({ children }) {
                   `sidebar-link ${isActive ? "active" : ""}`
                 }
               >
-                <span className="material-symbols-outlined">dashboard</span>
+                <span className="sidebar-icon-wrap" aria-hidden="true">
+                  <span className="material-symbols-outlined">dashboard</span>
+                </span>
                 <span>Dashboard</span>
               </NavLink>
             </nav>
@@ -176,6 +180,7 @@ export default function AppShell({ children }) {
 
           {canManage && (
             <div className="sidebar-section">
+              <span className="sidebar-label">Directory</span>
               <nav className="sidebar-nav">
                 {navGroups.map(renderGroup)}
                 <NavLink
@@ -184,7 +189,9 @@ export default function AppShell({ children }) {
                     `sidebar-link ${isActive ? "active" : ""}`
                   }
                 >
-                  <span className="material-symbols-outlined">apartment</span>
+                  <span className="sidebar-icon-wrap is-violet" aria-hidden="true">
+                    <span className="material-symbols-outlined">apartment</span>
+                  </span>
                   <span>Departments</span>
                 </NavLink>
                 <NavLink
@@ -193,8 +200,21 @@ export default function AppShell({ children }) {
                     `sidebar-link ${isActive ? "active" : ""}`
                   }
                 >
-                  <span className="material-symbols-outlined">badge</span>
+                  <span className="sidebar-icon-wrap is-rose" aria-hidden="true">
+                    <span className="material-symbols-outlined">badge</span>
+                  </span>
                   <span>Roles</span>
+                </NavLink>
+                <NavLink
+                  to="/workstreams"
+                  className={({ isActive }) =>
+                    `sidebar-link ${isActive ? "active" : ""}`
+                  }
+                >
+                  <span className="sidebar-icon-wrap is-teal" aria-hidden="true">
+                    <span className="material-symbols-outlined">account_tree</span>
+                  </span>
+                  <span>Workstreams</span>
                 </NavLink>
               </nav>
             </div>

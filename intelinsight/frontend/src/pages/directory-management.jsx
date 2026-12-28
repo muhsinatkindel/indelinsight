@@ -48,6 +48,7 @@ const initialForm = {
   branchAccess: "No branch access",
   branchCode: "",
   phone: "",
+  state: "",
   address: "",
   ...INITIAL_BRANCH_MAPPING_FORM,
 };
@@ -90,6 +91,7 @@ export default function DirectoryManagement({
   const [catalogOptions, setCatalogOptions] = useState({
     roles: [],
     departments: [],
+    states: [],
     branchMappingOptions: EMPTY_BRANCH_MAPPING_OPTIONS,
   });
   const [canAdd, setCanAdd] = useState(false);
@@ -133,6 +135,7 @@ export default function DirectoryManagement({
             setCatalogOptions({
               roles: options.roles || [],
               departments: options.departments || [],
+              states: options.states || [],
               branchMappingOptions: {
                 ...EMPTY_BRANCH_MAPPING_OPTIONS,
                 ...(options.branchMappingOptions || {}),
@@ -198,6 +201,7 @@ export default function DirectoryManagement({
       role: isUsers ? existingRoleIds[0] || "" : item.role,
       roles: existingRoleIds,
       department: isUsers ? String(item.departmentId ?? "") : item.department,
+      state: isUsers ? "" : String(item.stateId ?? ""),
       ...mappingValues,
     });
     setError("");
@@ -417,9 +421,7 @@ export default function DirectoryManagement({
         </dl>
         {!canApprovePendingEdit(profile, pendingEdit, item) && (
           <p className="directory-approval-note">
-            {isUsers
-              ? "A third active user must approve these changes."
-              : "Another active user in the IT Software Department must approve these changes."}
+            Another active user in the IT Software Department must approve these changes.
           </p>
         )}
       </section>
@@ -479,14 +481,9 @@ export default function DirectoryManagement({
     const showStatusToggle =
       canEdit && isApproved && item.id !== profile?.id && !item.pendingEdit;
     const awaitingOtherApproval =
-      (!isApproved &&
-        !showApproveAccount &&
-        (profile?.id === item.createdById || profile?.id === item.id)) ||
-      (Boolean(item.pendingEdit) &&
-        !isInactive &&
-        !showApproveEdit &&
-        (profile?.id === item.pendingEdit.createdById ||
-          profile?.id === item.id));
+      canEdit &&
+      ((!isApproved && !showApproveAccount) ||
+        (Boolean(item.pendingEdit) && !isInactive && !showApproveEdit));
 
     if (
       !showEdit &&
@@ -503,10 +500,14 @@ export default function DirectoryManagement({
         {showEdit && (
           <button
             type="button"
-            className="directory-edit-button"
+            className="directory-edit-button is-icon-only"
             onClick={() => startEditing(item)}
+            aria-label={isUsers ? "Edit user" : "Edit branch"}
+            title="Edit"
           >
-            Edit
+            <span className="material-symbols-outlined" aria-hidden="true">
+              edit
+            </span>
           </button>
         )}
         {showApproveAccount && (
@@ -534,7 +535,7 @@ export default function DirectoryManagement({
         {showStatusToggle && (
           <button
             type="button"
-            className="directory-status-toggle"
+            className={`directory-status-toggle ${isInactive ? "is-active-action" : "is-restrict-action"}`}
             disabled={statusUpdatingId === item.id}
             onClick={() => toggleAccountStatus(item)}
           >
@@ -542,7 +543,7 @@ export default function DirectoryManagement({
               ? "Updating..."
               : isInactive
                 ? "Active"
-                : "Inactive"}
+                : "Restrict"}
           </button>
         )}
         {awaitingOtherApproval && (
@@ -611,18 +612,25 @@ export default function DirectoryManagement({
     </>
   );
 
+  const byNewestDesc = (first, second) => {
+    const firstTime = first.createdAt ? new Date(first.createdAt).getTime() : 0;
+    const secondTime = second.createdAt
+      ? new Date(second.createdAt).getTime()
+      : 0;
+    if (secondTime !== firstTime) return secondTime - firstTime;
+    return (second.id || 0) - (first.id || 0);
+  };
+
   const isPendingItem = (item) =>
     !isApprovedAccount(item) || Boolean(item.pendingEdit);
-  const activeItems = items.filter(
+  const sortedItems = [...items].sort(byNewestDesc);
+  const activeItems = sortedItems.filter(
     (item) => getAccountStatus(item) === "active",
   );
-  const inactiveItems = items.filter(
+  const inactiveItems = sortedItems.filter(
     (item) => getAccountStatus(item) === "inactive",
   );
-  const orderedActiveItems = [
-    ...activeItems.filter(isPendingItem),
-    ...activeItems.filter((item) => !isPendingItem(item)),
-  ];
+  const orderedActiveItems = activeItems;
   const activeTabItems = isUsers
     ? userStatus === "active"
       ? orderedActiveItems.filter(isApprovedAccount)
@@ -654,7 +662,7 @@ export default function DirectoryManagement({
     return true;
   };
 
-  const allOrderedItems = [...orderedActiveItems, ...inactiveItems];
+  const allOrderedItems = sortedItems;
   const approvedItems = orderedActiveItems.filter(isApprovedAccount);
   const pendingItems = orderedActiveItems.filter(isPendingItem);
 
@@ -831,8 +839,26 @@ export default function DirectoryManagement({
       className="directory-details"
       id={`directory-details-${item.id}`}
     >
+      {!isUsers && (
+        <div className="directory-details-link-row">
+          <Link
+            className="directory-open-page-link"
+            to={`/branches/${item.id}`}
+          >
+            <span>Open full branch page</span>
+            <span className="material-symbols-outlined" aria-hidden="true">
+              open_in_new
+            </span>
+          </Link>
+        </div>
+      )}
       <dl>
-        {!isUsers && <div><dt>Email</dt><dd>{item.email}</dd></div>}
+        {!isUsers && (
+          <>
+            <div><dt>Email</dt><dd>{item.email}</dd></div>
+            <div><dt>State</dt><dd>{item.state || "Not provided"}</dd></div>
+          </>
+        )}
         <div><dt>Role</dt><dd>{item.role}</dd></div>
         {isUsers && (
           <>
@@ -913,20 +939,68 @@ export default function DirectoryManagement({
           className={`registration-card directory-card ${isUsers ? "directory-user-card" : ""
             }`}
         >
-          <header className="directory-heading">
-            <div>
-              <h1>{pageTitle}</h1>
-              <p className="registration-intro">{pageDescription}</p>
+          <header className="directory-heading directory-hero-header">
+            <div className="directory-title-group">
+              <span
+                className={`directory-title-icon ${isUsers ? "is-users" : "is-branches"}`}
+                aria-hidden="true"
+              >
+                <span className="material-symbols-outlined">
+                  {isUsers ? "group" : "domain"}
+                </span>
+              </span>
+              <div>
+                <h1>{pageTitle}</h1>
+                <p className="registration-intro">{pageDescription}</p>
+              </div>
             </div>
             {canAdd && (
               <Link
                 className="directory-add-link"
                 to={config.addRoute}
               >
-                {config.addLabel}
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  {isUsers ? "person_add" : "add_business"}
+                </span>
+                <span>{config.addLabel}</span>
               </Link>
             )}
           </header>
+
+          {!loading && !error && (
+            <div className="directory-stat-strip" role="region" aria-label={`${config.title} summary`}>
+              {[
+                { key: "all", label: `Total ${config.title}`, value: allOrderedItems.length, icon: isUsers ? "groups" : "apartment", tone: "is-total" },
+                { key: "approved", label: "Approved", value: approvedItems.length, icon: "verified", tone: "is-approved" },
+                { key: "pending", label: "Pending Review", value: pendingItems.length, icon: "pending_actions", tone: "is-pending" },
+                { key: "inactive", label: "Inactive", value: inactiveItems.length, icon: "block", tone: "is-inactive" },
+              ].map((stat) => {
+                const currentStatus = isUsers ? userFilters.status : branchFilters.status;
+                const isSelected = currentStatus === stat.key;
+                return (
+                  <button
+                    key={stat.key}
+                    type="button"
+                    className={`directory-stat-card ${stat.tone} ${isSelected ? "is-selected" : ""}`}
+                    aria-pressed={isSelected}
+                    onClick={() =>
+                      isUsers
+                        ? updateUserFilter("status", stat.key)
+                        : updateBranchFilter("status", stat.key)
+                    }
+                  >
+                    <span className="directory-stat-icon" aria-hidden="true">
+                      <span className="material-symbols-outlined">{stat.icon}</span>
+                    </span>
+                    <span className="directory-stat-meta">
+                      <span className="directory-stat-label">{stat.label}</span>
+                      <strong className="directory-stat-value">{stat.value}</strong>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {!canAdd &&
             !(isUsers ? userStatus === "pending" : branchStatus === "pending") &&
@@ -1051,6 +1125,23 @@ export default function DirectoryManagement({
                   required
                 />
               </label>
+              {!isUsers && (
+                <label>
+                  State
+                  <select
+                    name="state"
+                    value={form.state}
+                    onChange={handleChange}
+                  >
+                    <option value="">Select State</option>
+                    {catalogOptions.states.map((stateItem) => (
+                      <option key={stateItem.id} value={stateItem.id}>
+                        {stateItem.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {!isUsers &&
                 BRANCH_MAPPING_GROUPS.map((group) => (
                   <React.Fragment key={group.key}>
@@ -1364,52 +1455,43 @@ export default function DirectoryManagement({
                             );
                           })}
                           <td>
-                            {isUsers ? (
+                            <div className="branch-table-details-cell">
                               <button
                                 type="button"
-                                className="branch-table-details-toggle"
+                                className="branch-table-details-toggle is-icon-only"
                                 aria-expanded={expandedId === item.id}
                                 aria-controls={`directory-details-${item.id}`}
+                                aria-label={
+                                  expandedId === item.id
+                                    ? `Hide ${isUsers ? "user" : "branch"} details`
+                                    : `Show ${isUsers ? "user" : "branch"} details`
+                                }
+                                title={
+                                  expandedId === item.id
+                                    ? "Hide details"
+                                    : "View details"
+                                }
                                 onClick={() => toggleExpanded(item)}
                               >
-                                <span>Details</span>
-                                {item.pendingEdit && (
-                                  <span className="directory-pending-edit-badge">
-                                    Edit pending
-                                  </span>
-                                )}
                                 <span
                                   className="material-symbols-outlined"
                                   aria-hidden="true"
                                 >
                                   {expandedId === item.id
-                                    ? "expand_less"
-                                    : "expand_more"}
+                                    ? "visibility_off"
+                                    : "visibility"}
                                 </span>
                               </button>
-                            ) : (
-                              <Link
-                                className="branch-table-details-toggle"
-                                to={`/branches/${item.id}`}
-                              >
-                                <span>Details</span>
-                                {item.pendingEdit && (
-                                  <span className="directory-pending-edit-badge">
-                                    Edit pending
-                                  </span>
-                                )}
-                                <span
-                                  className="material-symbols-outlined"
-                                  aria-hidden="true"
-                                >
-                                  chevron_right
+                              {isUsers && item.pendingEdit && (
+                                <span className="directory-pending-edit-badge">
+                                  Edit pending
                                 </span>
-                              </Link>
-                            )}
+                              )}
+                            </div>
                           </td>
                           <td>{renderRowActions(item)}</td>
                         </tr>
-                        {isUsers && expandedId === item.id && (
+                        {expandedId === item.id && (
                           <tr className="directory-branch-details-row">
                             <td colSpan={directoryColumns.length + 2}>
                               {renderDetails(item)}

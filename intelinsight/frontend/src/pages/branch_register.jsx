@@ -21,6 +21,7 @@ const initialForm = {
   branchCode: "",
   email: "",
   phone: "",
+  state: "",
   address: "",
   ...INITIAL_BRANCH_MAPPING_FORM,
 };
@@ -30,6 +31,7 @@ const STEP_ONE_FIELDS = new Set([
   "branchCode",
   "email",
   "phone",
+  "state",
   "address",
 ]);
 
@@ -40,6 +42,7 @@ export default function BranchRegister() {
   const [mappingOptions, setMappingOptions] = useState(
     EMPTY_BRANCH_MAPPING_OPTIONS,
   );
+  const [states, setStates] = useState([]);
   const [optionsLoading, setOptionsLoading] = useState(true);
   const [optionsError, setOptionsError] = useState("");
   const [notice, setNotice] = useState("");
@@ -52,6 +55,7 @@ export default function BranchRegister() {
   const branchCodeRef = useRef(null);
   const emailRef = useRef(null);
   const phoneRef = useRef(null);
+  const stateRef = useRef(null);
   const addressRef = useRef(null);
   const stepOneFormRef = useRef(null);
   const mappingRefs = useRef({});
@@ -62,6 +66,7 @@ export default function BranchRegister() {
     branchCode: branchCodeRef,
     email: emailRef,
     phone: phoneRef,
+    state: stateRef,
     address: addressRef,
   };
 
@@ -79,6 +84,7 @@ export default function BranchRegister() {
     getAuth("registration-options")
       .then((options) => {
         if (active) {
+          setStates(options.states || []);
           setMappingOptions({
             ...EMPTY_BRANCH_MAPPING_OPTIONS,
             ...(options.branchMappingOptions || {}),
@@ -129,6 +135,7 @@ export default function BranchRegister() {
         branchCode: form.branchCode,
         email: form.email,
         phone: form.phone,
+        state: form.state,
         address: form.address,
       });
       setStep(2);
@@ -242,12 +249,22 @@ export default function BranchRegister() {
     <AppShell>
       <main className="registration-page registration-flat-page">
         <section className="registration-card branch-registration-card registration-flat-card">
-          <h1>Branch Registration</h1>
-          <p className="registration-intro">
-            {step === 1
-              ? "Enter the branch account details. Mapping details are optional and can also be added later using Edit."
-              : "All mapping fields are optional. You can assign them now or add/update them later from Branch List → Edit."}
-          </p>
+          <header className="registration-header registration-hero-header">
+            <div className="registration-title-group">
+              <span className="registration-title-icon is-branch" aria-hidden="true">
+                <span className="material-symbols-outlined">add_business</span>
+              </span>
+              <div>
+                <span className="registration-badge">Branch Provisioning</span>
+                <h1>Branch Registration</h1>
+                <p className="registration-intro">
+                  {step === 1
+                    ? "Enter the branch account details. Mapping details are optional and can also be added later using Edit."
+                    : "All mapping fields are optional. You can assign them now or add/update them later from Branch List → Edit."}
+                </p>
+              </div>
+            </div>
+          </header>
 
           <ol
             className="registration-steps"
@@ -387,6 +404,45 @@ export default function BranchRegister() {
                     role="alert"
                   >
                     {fieldErrors.phone}
+                  </span>
+                )}
+              </label>
+
+              <label>
+                State
+                <select
+                  ref={stateRef}
+                  name="state"
+                  className={fieldErrors.state ? "input-error" : undefined}
+                  aria-invalid={Boolean(fieldErrors.state)}
+                  aria-describedby={
+                    fieldErrors.state ? "branch-state-error" : undefined
+                  }
+                  value={form.state}
+                  onChange={handleChange}
+                  disabled={optionsLoading || !states.length}
+                  required
+                >
+                  <option value="">
+                    {optionsLoading
+                      ? "Loading states..."
+                      : states.length
+                        ? "Select State"
+                        : "No states available"}
+                  </option>
+                  {states.map((stateItem) => (
+                    <option key={stateItem.id} value={stateItem.id}>
+                      {stateItem.name}
+                    </option>
+                  ))}
+                </select>
+                {fieldErrors.state && (
+                  <span
+                    className="field-error"
+                    id="branch-state-error"
+                    role="alert"
+                  >
+                    {fieldErrors.state}
                   </span>
                 )}
               </label>

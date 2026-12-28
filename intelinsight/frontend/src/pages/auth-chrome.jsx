@@ -73,6 +73,7 @@ export function AuthHeader({ showAccountMenu = false }) {
   }, [showAccountMenu, menuOpen, accountEmail]);
 
   const avatarInitials = getAccountInitials(accountEmail);
+  const accountLabel = accountEmail ? accountEmail.split("@")[0] : "";
 
   const handleSignOut = async () => {
     setLogoutError("");
@@ -92,6 +93,8 @@ export function AuthHeader({ showAccountMenu = false }) {
           alt="INDEL MONEY Logo"
           className="brand-logo"
         />
+        <span className="header-brand-divider" aria-hidden="true" />
+        <span className="header-portal-badge">Corporate Portal</span>
       </div>
       {showAccountMenu && (
         <div className="account-menu" ref={accountMenuRef}>
@@ -116,6 +119,9 @@ export function AuthHeader({ showAccountMenu = false }) {
               )}
               <span className="account-avatar-status" />
             </span>
+            {accountLabel && (
+              <span className="account-menu-label">{accountLabel}</span>
+            )}
             <svg
               className={`account-menu-chevron ${menuOpen ? "is-open" : ""}`}
               aria-hidden="true"
@@ -132,37 +138,52 @@ export function AuthHeader({ showAccountMenu = false }) {
           {menuOpen && (
             <div className="account-menu-popup" role="menu">
               <div className="account-menu-identity" role="presentation">
-                {accountLoading ? (
-                  <p className="account-menu-email">Loading account...</p>
-                ) : accountError ? (
-                  <p className="account-menu-error" role="alert">
-                    {accountError}
-                  </p>
-                ) : (
-                  <p className="account-menu-email">
-                    {accountEmail || "Email unavailable"}
-                  </p>
-                )}
+                <span className="account-menu-identity-avatar" aria-hidden="true">
+                  {avatarInitials || "IN"}
+                </span>
+                <div className="account-menu-identity-text">
+                  <span className="account-menu-signed-in">Signed in</span>
+                  {accountLoading ? (
+                    <p className="account-menu-email">Loading account...</p>
+                  ) : accountError ? (
+                    <p className="account-menu-error" role="alert">
+                      {accountError}
+                    </p>
+                  ) : (
+                    <p className="account-menu-email">
+                      {accountEmail || "Email unavailable"}
+                    </p>
+                  )}
+                </div>
               </div>
-              {canViewProfile && (
+              <div className="account-menu-actions">
+                {canViewProfile && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigate("/profile");
+                    }}
+                  >
+                    <span className="material-symbols-outlined" aria-hidden="true">
+                      person
+                    </span>
+                    <span>View profile</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    navigate("/profile");
-                  }}
+                  className="is-signout"
+                  onClick={handleSignOut}
                 >
-                  View profile
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    logout
+                  </span>
+                  <span>Sign out</span>
                 </button>
-              )}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={handleSignOut}
-              >
-                Sign out
-              </button>
+              </div>
               {logoutError && (
                 <p className="account-menu-error" role="alert">
                   {logoutError}

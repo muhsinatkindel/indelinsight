@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap");
 
-@keyframes loginFadeUp {
+@keyframes loginRefFade {
   from {
     opacity: 0;
     transform: translateY(14px);
@@ -11,393 +11,785 @@
   }
 }
 
-.login-geo-page {
+@keyframes loginPhotoReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes loginFloatSlow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes loginBadgeGlow {
+  0%,
+  100% {
+    box-shadow: 0 12px 26px rgba(1, 8, 28, 0.45), 0 0 0 0 rgba(125, 211, 252, 0.22);
+  }
+  50% {
+    box-shadow: 0 16px 32px rgba(1, 8, 28, 0.52), 0 0 22px 2px rgba(125, 211, 252, 0.24);
+  }
+}
+
+@keyframes loginCurveReveal {
+  from {
+    transform: translateX(-28px);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes loginErrorShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes loginTitleReveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    letter-spacing: 0.4px;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: -0.6px;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes loginTitleShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes loginSlideProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.login-ref-page {
   min-height: 100vh;
+  min-height: 100svh;
   width: 100%;
-  padding: 0;
   display: flex;
-  flex-direction: column;
-  background:
-    radial-gradient(600px circle at 8% 12%, rgba(14, 116, 144, 0.06) 0%, transparent 65%),
-    radial-gradient(500px circle at 24% 88%, rgba(7, 33, 50, 0.05) 0%, transparent 65%),
-    #ffffff;
-  color: #111827;
+  padding: 0;
+  background: #ffffff;
+  color: #0b1838;
   font-family: "Poppins", sans-serif;
   box-sizing: border-box;
   -webkit-font-smoothing: antialiased;
 }
 
-.login-geo-card {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1.22fr) minmax(0, 0.78fr);
+.login-ref-card {
   width: 100%;
   max-width: none;
-  min-height: 0;
-  background: transparent;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  border-radius: 0;
   overflow: hidden;
-  box-sizing: border-box;
+  background: #ffffff;
+  border: 0;
+  box-shadow: none;
 }
 
-/* Left Form Pane */
-.login-geo-form-pane {
+/* Left White Form Pane */
+.login-ref-left {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 64px;
+  padding: 40px 44px 34px 52px;
+  background:
+    radial-gradient(520px circle at 6% 8%, rgba(23, 71, 158, 0.045) 0%, transparent 62%),
+    radial-gradient(460px circle at 18% 94%, rgba(56, 189, 248, 0.05) 0%, transparent 62%),
+    #ffffff;
   box-sizing: border-box;
 }
 
-.login-geo-form-inner {
+.login-ref-form-wrap {
   width: 100%;
-  max-width: 390px;
-  animation: loginFadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  max-width: 410px;
+  display: flex;
+  flex-direction: column;
 }
 
-.login-geo-brand {
+.login-ref-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   margin-bottom: 28px;
+  animation: loginRefFade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
 }
 
-.login-geo-logo {
+.login-ref-logo {
   display: block;
-  width: 118px;
+  width: 92px;
   height: auto;
 }
 
-.login-geo-eyebrow {
-  padding: 4px 10px;
-  border: 1px solid rgba(14, 116, 144, 0.24);
+.login-ref-portal-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 13px;
+  border: 1px solid #d5e0f4;
   border-radius: 999px;
-  background: rgba(14, 116, 144, 0.08);
-  color: #0e7490;
+  background: #f0f4fd;
+  color: #1b3d84;
   font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.7px;
+  font-weight: 700;
+  letter-spacing: 0.55px;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
-.login-geo-title {
-  margin: 0 0 8px;
-  color: #0f172a;
+.login-ref-title-accent {
+  width: 38px;
+  height: 3.5px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #17479e 0%, #2563eb 65%, #38bdf8 100%);
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.28);
+  animation: loginRefFade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.login-ref-title {
+  margin: 0 0 6px;
+  background: linear-gradient(
+    90deg,
+    #0b1838 0%,
+    #17479e 30%,
+    #2563eb 50%,
+    #17479e 70%,
+    #0b1838 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   font-size: 31px;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.6px;
+  animation:
+    loginTitleReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both,
+    loginTitleShimmer 5s linear 0.95s infinite;
 }
 
-.login-geo-subtitle {
-  margin: 0 0 28px;
-  color: #5b6475;
-  font-size: 12.5px;
+.login-ref-subtitle {
+  margin: 0 0 26px;
+  color: #475569;
+  font-family: "Poppins", sans-serif;
+  font-size: 11px;
   font-weight: 400;
-  line-height: 1.55;
+  line-height: 1.5;
+  animation: loginRefFade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
 }
 
-.login-geo-form {
+.login-ref-form {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 15px;
+  animation: loginRefFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
 }
 
-.login-geo-error {
+.login-ref-error {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 13px;
+  padding: 9px 12px;
   border: 1px solid #fecaca;
   border-left: 3.5px solid #dc2626;
-  border-radius: 10px;
+  border-radius: 9px;
   background: #fef2f2;
   color: #991b1b;
   font-size: 11.5px;
   font-weight: 500;
   line-height: 1.4;
+  animation: loginErrorShake 0.36s ease;
 }
 
-.login-geo-error .material-symbols-outlined {
+.login-ref-error .material-symbols-outlined {
   font-size: 18px;
   flex-shrink: 0;
 }
 
-.login-geo-field {
+.login-ref-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
-.login-geo-field label {
+.login-ref-field label {
   color: #1e293b;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
 }
 
-.login-geo-required {
+.login-ref-required {
   color: #dc2626;
 }
 
-.login-geo-input-wrap {
+.login-ref-input-wrap {
   position: relative;
   display: flex;
   align-items: center;
 }
 
-.login-geo-field-icon {
+.login-ref-field-icon {
   position: absolute;
   left: 13px;
   font-size: 18px;
-  color: #94a3b8;
+  color: #475569;
   pointer-events: none;
-  transition: color 0.18s ease;
+  transition: color 0.15s ease;
 }
 
-.login-geo-input-wrap:focus-within .login-geo-field-icon {
-  color: #0e7490;
+.login-ref-input-wrap:focus-within .login-ref-field-icon {
+  color: #17479e;
 }
 
-.login-geo-input-wrap input {
+.login-ref-input-wrap input {
   width: 100%;
-  height: 44px;
-  padding: 9px 40px 9px 40px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f8fafc;
+  height: 43px;
+  padding: 8px 40px;
+  border: 1.5px solid #cfd8e8;
+  border-radius: 9px;
+  background: #ffffff;
   color: #0f172a;
   font: inherit;
-  font-size: 12.5px;
+  font-size: 11.5px;
   box-sizing: border-box;
-  transition:
-    border-color 0.18s ease,
-    background-color 0.18s ease,
-    box-shadow 0.18s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.login-geo-input-wrap input::placeholder {
+.login-ref-input-wrap input::placeholder {
   color: #94a3b8;
 }
 
-.login-geo-input-wrap input:hover {
-  border-color: #cbd5e1;
-  background: #ffffff;
+.login-ref-input-wrap input:hover {
+  border-color: #9fb0ce;
 }
 
-.login-geo-input-wrap input:focus {
-  border-color: #0e7490;
-  background: #ffffff;
+.login-ref-input-wrap input:focus {
+  border-color: #17479e;
   outline: none;
-  box-shadow: 0 0 0 4px rgba(14, 116, 144, 0.14);
+  box-shadow: 0 0 0 3px rgba(23, 71, 158, 0.13);
 }
 
-.login-geo-toggle {
+.login-ref-toggle {
   position: absolute;
-  right: 8px;
+  right: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
-  color: #64748b;
+  color: #475569;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.login-geo-toggle:hover,
-.login-geo-toggle:focus-visible {
-  background: #f1f5f9;
-  color: #0f172a;
+.login-ref-toggle:hover,
+.login-ref-toggle:focus-visible {
+  background: #eef3fc;
+  color: #17479e;
   outline: none;
 }
 
-.login-geo-toggle .material-symbols-outlined {
+.login-ref-toggle .material-symbols-outlined {
   font-size: 18px;
 }
 
-.login-geo-meta {
+.login-ref-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: -2px;
+  margin-top: 2px;
 }
 
-.login-geo-remember {
+.login-ref-remember {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #334155;
-  font-size: 11.5px;
-  font-weight: 500;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 400;
   cursor: pointer;
   user-select: none;
 }
 
-.login-geo-remember input[type="checkbox"] {
+.login-ref-remember input[type="checkbox"] {
   width: 15px;
   height: 15px;
   margin: 0;
-  accent-color: #0e7490;
+  accent-color: #17479e;
   cursor: pointer;
 }
 
-.login-geo-forgot {
-  color: #0e7490;
-  font-size: 11.5px;
+.login-ref-forgot {
+  color: #17479e;
+  font-size: 11px;
   font-weight: 600;
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
-.login-geo-forgot:hover {
-  color: #072132;
+.login-ref-forgot:hover {
+  color: #0b204d;
   text-decoration: underline;
 }
 
-.login-geo-submit {
+.login-ref-submit {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
-  height: 46px;
+  height: 44px;
   margin-top: 6px;
   border: 0;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #0e7490 0%, #072132 100%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1b4db2 0%, #123e96 100%);
   color: #ffffff;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.15px;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(7, 33, 50, 0.28);
-  transition:
-    transform 0.16s ease,
-    box-shadow 0.18s ease,
-    filter 0.18s ease;
+  box-shadow: 0 8px 20px rgba(18, 62, 150, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.18s ease, filter 0.18s ease;
 }
 
-.login-geo-submit:hover:not(:disabled) {
+.login-ref-submit::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    120deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.login-ref-submit:hover:not(:disabled)::before {
+  left: 130%;
+}
+
+.login-ref-submit:hover:not(:disabled) {
   filter: brightness(1.06);
   transform: translateY(-1px);
-  box-shadow: 0 14px 28px rgba(7, 33, 50, 0.34);
+  box-shadow: 0 12px 26px rgba(18, 62, 150, 0.34);
 }
 
-.login-geo-submit:active:not(:disabled) {
+.login-ref-submit:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 6px 16px rgba(7, 33, 50, 0.24);
 }
 
-.login-geo-submit:disabled {
+.login-ref-submit:disabled {
   opacity: 0.65;
   cursor: not-allowed;
 }
 
-.login-geo-submit-icon {
-  font-size: 18px;
-  transition: transform 0.18s ease;
+.login-ref-submit-icon {
+  font-size: 17px;
+  transition: transform 0.16s ease;
 }
 
-.login-geo-submit:hover:not(:disabled) .login-geo-submit-icon {
+.login-ref-submit:hover:not(:disabled) .login-ref-submit-icon {
   transform: translateX(3px);
 }
 
-.login-geo-trust {
+.login-ref-help {
+  margin: 16px 0 0;
+  text-align: center;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 400;
+  animation: loginRefFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+.login-ref-help-link {
+  color: #17479e;
+  font-weight: 600;
+}
+
+.login-ref-footer {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-top: 26px;
-  padding-top: 18px;
-  border-top: 1px solid #eef2f7;
-  color: #64748b;
+  margin-top: 34px;
+  padding-top: 16px;
+  border-top: 1px solid #e6ebf5;
+  color: #475569;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 400;
+  animation: loginRefFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.38s both;
 }
 
-.login-geo-trust .material-symbols-outlined {
-  font-size: 16px;
-  color: #0e7490;
+.login-ref-footer .material-symbols-outlined {
+  font-size: 15px;
+  color: #334155;
   flex-shrink: 0;
 }
 
-/* Right Half-Circle Geometric Artwork Pane */
-.login-geo-visual-pane {
+/* Right Deep Royal Navy Showcase Pane */
+.login-ref-right {
   position: relative;
-  background: #072132;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 36px 36px 104px;
+  background:
+    radial-gradient(420px circle at 76% 18%, rgba(56, 189, 248, 0.18) 0%, transparent 65%),
+    radial-gradient(380px circle at 84% 86%, rgba(223, 177, 62, 0.14) 0%, transparent 62%),
+    radial-gradient(rgba(191, 219, 254, 0.1) 1px, transparent 1px),
+    linear-gradient(155deg, #061c4e 0%, #041645 55%, #02113a 100%);
+  background-size: auto, auto, 28px 28px, auto;
   overflow: hidden;
-  width: 100%;
-  height: 100%;
-  min-height: 420px;
-  border-radius: 50% 0 0 50% / 50% 0 0 50%;
-  box-shadow:
-    -12px 0 0 rgba(14, 116, 144, 0.12),
-    -26px 0 0 rgba(7, 33, 50, 0.055),
-    -20px 0 52px rgba(7, 33, 50, 0.22);
+  box-sizing: border-box;
 }
 
-.login-geo-artwork {
+.login-ref-curve {
   position: absolute;
-  inset: 0;
+  left: -1px;
+  top: 0;
+  width: 145px;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  animation: loginCurveReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.login-ref-visual-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.login-ref-showcase {
+  position: relative;
+  width: 100%;
+  animation: loginPhotoReveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+.login-ref-photo-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.18 / 1;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #061c2e;
+  border: 1.5px solid rgba(196, 220, 255, 0.42);
+  box-shadow:
+    0 28px 64px rgba(1, 8, 28, 0.58),
+    0 0 0 6px rgba(255, 255, 255, 0.045),
+    0 0 42px rgba(56, 189, 248, 0.18);
+}
+
+.login-ref-photo {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
   user-select: none;
   pointer-events: none;
 }
 
-.login-geo-visual-scrim {
+.login-ref-carousel-slide {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(125deg, rgba(255, 255, 255, 0.08) 0%, transparent 45%),
-    linear-gradient(180deg, transparent 60%, rgba(8, 20, 68, 0.28) 100%);
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.login-ref-carousel-slide.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.login-ref-carousel-dots {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(6, 24, 62, 0.58);
+  backdrop-filter: blur(8px);
+}
+
+.login-ref-carousel-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transition: width 0.22s ease, background-color 0.22s ease;
+}
+
+.login-ref-carousel-dot.is-active {
+  width: 18px;
+  background: #7dd3fc;
+}
+
+.login-ref-carousel-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  height: 3px;
+  background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 60%, #dfb13e 100%);
+  transform-origin: left center;
+  animation: loginSlideProgress 2s linear forwards;
   pointer-events: none;
 }
 
-/* Harmonized Footer */
-.login-geo-page .app-footer {
-  position: relative;
-  z-index: 2;
-  padding: 10px 24px;
-  border-top: 1px solid #eef2f7;
-  background: rgba(255, 255, 255, 0.94);
-  color: #64748b;
-  font-size: 11px;
+.login-ref-carousel-progress.is-paused {
+  animation-play-state: paused;
 }
 
-@media (max-width: 820px) {
-  .login-geo-form-pane {
-    padding: 36px 32px;
-  }
+/* Floating Icon Chips */
+.login-ref-float-icon {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  border: 1px solid rgba(176, 204, 255, 0.34);
+  background: rgba(8, 30, 82, 0.72);
+  backdrop-filter: blur(10px);
+  color: #e6effc;
+  box-shadow: 0 10px 22px rgba(1, 8, 28, 0.38);
 }
 
-@media (max-width: 720px) {
-  .login-geo-card {
+.login-ref-float-icon .material-symbols-outlined {
+  font-size: 21px;
+}
+
+.login-ref-float-icon.is-left {
+  left: -20px;
+  top: 44%;
+  animation: loginFloatSlow 4.2s ease-in-out infinite;
+}
+
+.login-ref-float-icon.is-right {
+  right: -18px;
+  top: 32%;
+  animation: loginFloatSlow 4.8s ease-in-out 1.1s infinite;
+}
+
+/* Overlapping Workspace Pill */
+.login-ref-workspace-badge {
+  position: absolute;
+  z-index: 5;
+  left: 16%;
+  right: -14px;
+  bottom: -20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 11px;
+  border: 1px solid rgba(176, 204, 255, 0.28);
+  background: rgba(8, 28, 76, 0.84);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 26px rgba(1, 8, 28, 0.45);
+  animation: loginBadgeGlow 4.5s ease-in-out infinite;
+}
+
+.login-ref-workspace-badge .material-symbols-outlined {
+  font-size: 20px;
+  color: #cfe0ff;
+  flex-shrink: 0;
+}
+
+.login-ref-workspace-badge > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.login-ref-workspace-badge strong {
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.login-ref-workspace-badge span {
+  color: #bfd1ee;
+  font-size: 9.5px;
+  line-height: 1.25;
+}
+
+/* Feature Pills */
+.login-ref-chips {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  margin-top: 8px;
+  animation: loginRefFade 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.34s both;
+}
+
+.login-ref-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+}
+
+.login-ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border: 1px solid rgba(148, 184, 240, 0.28);
+  border-radius: 999px;
+  background: rgba(16, 48, 118, 0.56);
+  color: #e2edff;
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.login-ref-chip:hover {
+  transform: translateY(-2px);
+  border-color: rgba(125, 211, 252, 0.55);
+  background: rgba(24, 66, 152, 0.72);
+}
+
+.login-ref-chip .material-symbols-outlined {
+  font-size: 14px;
+  color: #93c5fd;
+}
+
+@media (max-width: 900px) {
+  .login-ref-card {
     grid-template-columns: 1fr;
+    max-width: none;
+    min-height: 100vh;
+    min-height: 100svh;
   }
 
-  .login-geo-visual-pane {
-    order: -1;
-    min-height: 220px;
-    height: 220px;
-    border-radius: 0 0 50% 50% / 0 0 28% 28%;
-    box-shadow:
-      0 10px 0 rgba(14, 116, 144, 0.12),
-      0 18px 36px rgba(7, 33, 50, 0.18);
+  .login-ref-right {
+    display: none;
   }
 
-  .login-geo-form-pane {
-    padding: 32px 24px 36px;
+  .login-ref-left {
+    padding: 36px 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-ref-left {
+    padding: 28px 20px;
   }
 
-  .login-geo-title {
-    font-size: 26px;
+  .login-ref-title {
+    font-size: 25px;
+  }
+
+  .login-ref-brand {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-ref-brand,
+  .login-ref-title-accent,
+  .login-ref-title,
+  .login-ref-subtitle,
+  .login-ref-form,
+  .login-ref-error,
+  .login-ref-help,
+  .login-ref-footer,
+  .login-ref-curve,
+  .login-ref-showcase,
+  .login-ref-float-icon.is-left,
+  .login-ref-float-icon.is-right,
+  .login-ref-workspace-badge,
+  .login-ref-chips,
+  .login-ref-carousel-progress {
+    animation: none;
+  }
+
+  .login-ref-title {
+    background: none;
+    color: #0b1838;
+    clip-path: none;
+  }
+
+  .login-ref-submit::before {
+    display: none;
   }
 }

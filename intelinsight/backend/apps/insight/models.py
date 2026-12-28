@@ -71,6 +71,38 @@ class Department(models.Model):
         return self.name
 
 
+class Workstream(models.Model):
+
+    STATUS_CHOICES = [
+        ('active', 'Active'),
+        ('inactive', 'Inactive'),
+    ]
+
+    name = models.CharField(max_length=150, unique=True)
+
+    created_by = models.ForeignKey(
+        'User',
+        on_delete=models.SET_NULL,
+        related_name='created_workstreams',
+        blank=True,
+        null=True,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default='active'
+    )
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
 class OfficeType(models.Model):
     type = models.CharField(max_length=100, unique=True)
 
@@ -91,6 +123,17 @@ class BranchAccess(models.Model):
 
     def __str__(self):
         return self.access
+
+
+class State(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        db_table = 'state'
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
 
 
 class CustomUserManager(BaseUserManager):
@@ -258,6 +301,14 @@ class BranchProfile(models.Model):
     address = models.TextField(blank=True, default='')
 
     phone_number = models.CharField(max_length=15, blank=True, default='')
+
+    state = models.ForeignKey(
+        State,
+        on_delete=models.SET_NULL,
+        related_name='branches',
+        blank=True,
+        null=True,
+    )
 
     business_head = models.ForeignKey(
         User,

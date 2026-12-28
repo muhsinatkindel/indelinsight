@@ -31,6 +31,17 @@ urlpatterns = [
         views.toggle_role_status,
         name='role-status',
     ),
+    path('workstreams/', views.manage_workstreams, name='workstreams'),
+    path(
+        'workstreams/<int:workstream_id>/',
+        views.edit_workstream,
+        name='edit-workstream',
+    ),
+    path(
+        'workstreams/<int:workstream_id>/status/',
+        views.toggle_workstream_status,
+        name='workstream-status',
+    ),
     path(
         'pending-edits/<int:edit_id>/approve/',
         views.approve_pending_edit,

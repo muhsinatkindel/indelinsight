@@ -30,6 +30,7 @@ const pageTitles = {
   '/profile': 'View profile | INDEL Insight',
   '/departments': 'Departments | INDEL Insight',
   '/roles': 'Roles | INDEL Insight',
+  '/workstreams': 'Workstreams | INDEL Insight',
   '/users': 'Users List | INDEL Insight',
   '/users/active': 'Users List | INDEL Insight',
   '/users/pending': 'Users List | INDEL Insight',
@@ -200,6 +201,14 @@ function AppRoutes() {
           element={
             <AuthenticatedOnly>
               <CatalogManagement type="roles" />
+            </AuthenticatedOnly>
+          }
+        />
+        <Route
+          path="/workstreams"
+          element={
+            <AuthenticatedOnly>
+              <CatalogManagement type="workstreams" />
             </AuthenticatedOnly>
           }
         />

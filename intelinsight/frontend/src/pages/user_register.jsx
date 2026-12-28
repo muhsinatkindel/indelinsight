@@ -175,12 +175,19 @@ export default function UserRegister() {
     <AppShell>
       <main className="registration-page registration-flat-page">
         <section className="registration-card registration-flat-card user-registration-card">
-          <header className="registration-header">
-            <span className="registration-badge">Account Provisioning</span>
-            <h1>User Registration</h1>
-            <p className="registration-intro">
-              Create a new employee or management account within the INDEL Insight network.
-            </p>
+          <header className="registration-header registration-hero-header">
+            <div className="registration-title-group">
+              <span className="registration-title-icon" aria-hidden="true">
+                <span className="material-symbols-outlined">person_add</span>
+              </span>
+              <div>
+                <span className="registration-badge">Account Provisioning</span>
+                <h1>User Registration</h1>
+                <p className="registration-intro">
+                  Create a new employee or management account within the INDEL Insight network.
+                </p>
+              </div>
+            </div>
           </header>
 
           {optionsError && (
