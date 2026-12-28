@@ -181,18 +181,18 @@ export default function DirectoryManagement({
     const mappingValues = isUsers
       ? INITIAL_BRANCH_MAPPING_FORM
       : Object.fromEntries(
-          BRANCH_MAPPING_FIELDS.map((field) => [
-            field.key,
-            String(item[field.idKey] ?? ""),
-          ]),
-        );
+        BRANCH_MAPPING_FIELDS.map((field) => [
+          field.key,
+          String(item[field.idKey] ?? ""),
+        ]),
+      );
     const existingRoleIds = isUsers
       ? (Array.isArray(item.roleIds) && item.roleIds.length
-          ? item.roleIds
-          : item.roleId
-            ? [item.roleId]
-            : []
-        ).map(String)
+        ? item.roleIds
+        : item.roleId
+          ? [item.roleId]
+          : []
+      ).map(String)
       : [];
     setEditingItem(item);
     setForm({
@@ -288,10 +288,10 @@ export default function DirectoryManagement({
         current.map((entry) =>
           entry.id === item.id
             ? {
-                ...entry,
-                isApproved: true,
-                isActive: getAccountStatus(entry) === "active",
-              }
+              ...entry,
+              isApproved: true,
+              isActive: getAccountStatus(entry) === "active",
+            }
             : entry,
         ),
       );
@@ -328,11 +328,11 @@ export default function DirectoryManagement({
         current.map((entry) =>
           entry.id === item.id
             ? {
-                ...entry,
-                status: result.status ?? nextStatus,
-                isActive: result.isActive ?? nextStatus === "active",
-                isApproved: result.isApproved ?? isApprovedAccount(entry),
-              }
+              ...entry,
+              status: result.status ?? nextStatus,
+              isActive: result.isActive ?? nextStatus === "active",
+              isApproved: result.isApproved ?? isApprovedAccount(entry),
+            }
             : entry,
         ),
       );
@@ -468,10 +468,10 @@ export default function DirectoryManagement({
     const isInactive = getAccountStatus(item) === "inactive";
     const showEdit = isUsers
       ? canEdit &&
-        isApproved &&
-        !isInactive &&
-        !item.pendingEdit &&
-        item.id !== profile?.id
+      isApproved &&
+      !isInactive &&
+      !item.pendingEdit &&
+      item.id !== profile?.id
       : canEditBranch(profile, item);
     const showApproveAccount = !isApproved && canApproveAccount(profile, item);
     const showApproveEdit =
@@ -679,43 +679,43 @@ export default function DirectoryManagement({
 
   const filteredItems = isUsers
     ? allOrderedItems.filter((item) => {
-        const nameQ = userFilters.name.trim().toLowerCase();
-        const emailQ = userFilters.email.trim().toLowerCase();
-        const empQ = userFilters.employeeCode.trim().toLowerCase();
-        return (
-          (!nameQ || (item.name || "").toLowerCase().includes(nameQ)) &&
-          (!emailQ || (item.email || "").toLowerCase().includes(emailQ)) &&
-          (!empQ || (item.employeeCode || "").toLowerCase().includes(empQ)) &&
-          (!userFilters.department ||
-            (item.department || "") === userFilters.department) &&
-          matchesStatusSelect(item, userFilters.status) &&
-          (!userFilters.createdAt ||
-            toLocalDateKey(item.createdAt) === userFilters.createdAt) &&
-          (!userFilters.createdBy ||
-            (item.createdBy || "") === userFilters.createdBy)
-        );
-      })
+      const nameQ = userFilters.name.trim().toLowerCase();
+      const emailQ = userFilters.email.trim().toLowerCase();
+      const empQ = userFilters.employeeCode.trim().toLowerCase();
+      return (
+        (!nameQ || (item.name || "").toLowerCase().includes(nameQ)) &&
+        (!emailQ || (item.email || "").toLowerCase().includes(emailQ)) &&
+        (!empQ || (item.employeeCode || "").toLowerCase().includes(empQ)) &&
+        (!userFilters.department ||
+          (item.department || "") === userFilters.department) &&
+        matchesStatusSelect(item, userFilters.status) &&
+        (!userFilters.createdAt ||
+          toLocalDateKey(item.createdAt) === userFilters.createdAt) &&
+        (!userFilters.createdBy ||
+          (item.createdBy || "") === userFilters.createdBy)
+      );
+    })
     : allOrderedItems.filter((item) => {
-        const nameQ = branchFilters.name.trim().toLowerCase();
-        const codeQ = branchFilters.branchCode.trim().toLowerCase();
-        const phoneQ = branchFilters.phone.trim().toLowerCase();
-        const addressQ = branchFilters.address.trim().toLowerCase();
-        return (
-          (!nameQ || (item.name || "").toLowerCase().includes(nameQ)) &&
-          (!codeQ || (item.branchCode || "").toLowerCase().includes(codeQ)) &&
-          (!phoneQ || (item.phone || "").toLowerCase().includes(phoneQ)) &&
-          (!addressQ || (item.address || "").toLowerCase().includes(addressQ)) &&
-          matchesStatusSelect(item, branchFilters.status)
-        );
-      });
+      const nameQ = branchFilters.name.trim().toLowerCase();
+      const codeQ = branchFilters.branchCode.trim().toLowerCase();
+      const phoneQ = branchFilters.phone.trim().toLowerCase();
+      const addressQ = branchFilters.address.trim().toLowerCase();
+      return (
+        (!nameQ || (item.name || "").toLowerCase().includes(nameQ)) &&
+        (!codeQ || (item.branchCode || "").toLowerCase().includes(codeQ)) &&
+        (!phoneQ || (item.phone || "").toLowerCase().includes(phoneQ)) &&
+        (!addressQ || (item.address || "").toLowerCase().includes(addressQ)) &&
+        matchesStatusSelect(item, branchFilters.status)
+      );
+    });
 
   const hasActiveFilters = isUsers
     ? Object.entries(userFilters).some(([key, value]) =>
-        key === "status" ? value !== "all" : Boolean(value.trim()),
-      )
+      key === "status" ? value !== "all" : Boolean(value.trim()),
+    )
     : Object.entries(branchFilters).some(([key, value]) =>
-        key === "status" ? value !== "all" : Boolean(value.trim()),
-      );
+      key === "status" ? value !== "all" : Boolean(value.trim()),
+    );
 
   const pageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(Math.max(1, currentPage), pageCount);
@@ -972,7 +972,7 @@ export default function DirectoryManagement({
               {[
                 { key: "all", label: `Total ${config.title}`, value: allOrderedItems.length, icon: isUsers ? "groups" : "apartment", tone: "is-total" },
                 { key: "approved", label: "Approved", value: approvedItems.length, icon: "verified", tone: "is-approved" },
-                { key: "pending", label: "Pending Review", value: pendingItems.length, icon: "pending_actions", tone: "is-pending" },
+                { key: "pending", label: "Approval Pending", value: pendingItems.length, icon: "pending_actions", tone: "is-pending" },
                 { key: "inactive", label: "Inactive", value: inactiveItems.length, icon: "block", tone: "is-inactive" },
               ].map((stat) => {
                 const currentStatus = isUsers ? userFilters.status : branchFilters.status;
