@@ -1,0 +1,216 @@
+.ss-root {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.ss-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 6px 11px;
+  border: 1px solid #d5deef;
+  border-radius: 8px;
+  background: #f8faff;
+  color: var(--text-main, #0f172a);
+  font-family: var(--app-font-family);
+  font-size: var(--text-body);
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.ss-root.is-compact .ss-trigger {
+  min-height: 34px;
+  padding: 5px 8px 5px 10px;
+  border-radius: 9px;
+  font-weight: 500;
+}
+
+.ss-trigger.is-placeholder {
+  color: #64748b;
+}
+
+.ss-trigger:hover:not(:disabled) {
+  border-color: #9fb0ce;
+  background: #ffffff;
+}
+
+.ss-trigger:focus-visible,
+.ss-root.is-open .ss-trigger {
+  border-color: #17479e;
+  background: #ffffff;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(23, 71, 158, 0.13);
+}
+
+.ss-trigger.input-error {
+  border-color: var(--brand-accent, #b61a00);
+  background: #fff2f0;
+}
+
+.ss-trigger:disabled {
+  background: #eceef4;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.ss-value {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ss-chevron {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: #475569;
+  transition: transform 0.16s ease, color 0.14s ease;
+}
+
+.ss-chevron.is-open {
+  transform: rotate(180deg);
+  color: #17479e;
+}
+
+.ss-menu {
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #cfdcf4;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(11, 36, 89, 0.18);
+  font-family: var(--app-font-family);
+}
+
+.ss-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 7px;
+  border-bottom: 1px solid #eef2f9;
+  background: #f8faff;
+  flex-shrink: 0;
+}
+
+.ss-search-icon {
+  position: absolute;
+  left: 15px;
+  font-size: 15px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.ss-search-input {
+  width: 100%;
+  height: 30px;
+  padding: 4px 26px 4px 28px;
+  border: 1px solid #d5deef;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: var(--app-font-family);
+  font-size: var(--text-label);
+  box-sizing: border-box;
+}
+
+.ss-search-input:focus {
+  outline: none;
+  border-color: #17479e;
+  box-shadow: 0 0 0 2px rgba(23, 71, 158, 0.12);
+}
+
+.ss-search-clear {
+  position: absolute;
+  right: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.ss-search-clear:hover {
+  background: #e8eef9;
+  color: #0b2459;
+}
+
+.ss-search-clear .material-symbols-outlined {
+  font-size: 14px;
+}
+
+.ss-list {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.ss-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #1e293b;
+  font-family: var(--app-font-family);
+  font-size: var(--text-body);
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.ss-option.is-highlighted {
+  background: #eef4ff;
+  color: #0b2459;
+}
+
+.ss-option.is-selected {
+  background: #e6eefc;
+  color: #0d47a1;
+  font-weight: 600;
+}
+
+.ss-option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ss-option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ss-option-check {
+  flex-shrink: 0;
+  font-size: 15px;
+  color: #0d47a1;
+}
+
+.ss-empty {
+  padding: 12px 10px;
+  color: #64748b;
+  font-size: var(--text-label);
+  text-align: center;
+}

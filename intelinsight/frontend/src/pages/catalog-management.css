@@ -123,7 +123,7 @@
 .catalog-card .registration-header h1 {
   margin: 0 0 2px;
   color: #0b2459;
-  font-size: 20px;
+  font-size: var(--text-page-title);
   font-weight: 700;
   letter-spacing: -0.3px;
 }
@@ -147,7 +147,7 @@
   background: linear-gradient(135deg, #17479e 0%, #2159bd 100%);
   color: #ffffff;
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(23, 71, 158, 0.24);
@@ -172,7 +172,7 @@
 
 .catalog-card .registration-intro {
   color: #64748b;
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .catalog-stat-strip {
@@ -259,7 +259,7 @@
 
 .catalog-stat-label {
   color: #64748b;
-  font-size: 10px;
+  font-size: var(--text-badge);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -279,7 +279,7 @@
 }
 
 .catalog-card .catalog-form .registration-submit {
-  font-size: 10px;
+  font-size: var(--text-body);
 }
 
 .catalog-card .catalog-form .registration-submit,
@@ -298,7 +298,7 @@
   background: #fff;
   color: var(--brand-primary-dark);
   font: inherit;
-  font-size: 10px;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -317,7 +317,7 @@
   background: #fff;
   color: var(--brand-primary-dark);
   font: inherit;
-  font-size: 10px;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -355,7 +355,7 @@
   flex-direction: column;
   gap: 5px;
   color: #475569;
-  font-size: 9.5px;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: none;
@@ -370,7 +370,7 @@
   background: #f8faff;
   color: var(--text-main);
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--text-body);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -410,14 +410,14 @@
 .catalog-items h2 {
   margin: 0 0 12px;
   color: var(--brand-primary-dark);
-  font-size: 12px;
+  font-size: var(--text-section-title);
   font-weight: 700;
 }
 
 .catalog-items>p {
   margin: 0;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-body);
 }
 
 .catalog-table-wrap {
@@ -446,7 +446,7 @@
   border-bottom: 1px solid #edf1f8;
   color: var(--text-main);
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--text-body);
   font-weight: 400;
   line-height: 1.25;
   text-align: left;
@@ -459,7 +459,7 @@
   background: linear-gradient(180deg, #f3f5fd 0%, #eaeefd 100%);
   color: #17479e;
   border-bottom: 1.5px solid #c7d2fe;
-  font-size: 9.5px;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.45px;
   text-transform: uppercase;
@@ -486,7 +486,7 @@
   padding: 2px 9px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 9.5px;
+  font-size: var(--text-badge);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -549,7 +549,7 @@
   background: #fff;
   color: var(--brand-primary-dark);
   font: inherit;
-  font-size: 10px;
+  font-size: var(--text-label);
   font-weight: 600;
   cursor: pointer;
 }
@@ -617,7 +617,7 @@
   gap: 4px;
   min-width: 0;
   color: #475569;
-  font-size: 9.5px;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -637,7 +637,7 @@
   background: #f8faff;
   color: var(--text-main);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-body);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -662,7 +662,7 @@
   background: #fef2f2;
   color: #b91c1c;
   font: inherit;
-  font-size: 10.5px;
+  font-size: var(--text-label);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -689,7 +689,7 @@
   background: #fff;
   color: var(--brand-primary-dark);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -708,11 +708,11 @@
 }
 
 .catalog-page .status-filter-tab {
-  font-size: 10px;
+  font-size: var(--text-body);
 }
 
 .catalog-page .directory-status-badge {
-  font-size: 10px;
+  font-size: var(--text-badge);
 }
 
 .catalog-table td .directory-approve-button {
@@ -720,12 +720,12 @@
   margin-top: 0;
   min-height: 24px;
   padding: 2px 9px;
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .catalog-table .directory-no-actions {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .catalog-pagination {
@@ -744,7 +744,7 @@
   background: #0D47A1;
   color: #fff;
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -762,7 +762,7 @@
 
 .catalog-pagination span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-body);
 }
 
 .catalog-list {
@@ -780,13 +780,13 @@
   border-radius: 8px;
   background: var(--surface-subtle);
   color: var(--brand-primary-dark);
-  font-size: 11px;
+  font-size: var(--text-body);
 }
 
 .catalog-permission-note {
   margin: 24px 0 0;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .catalog-pending-edit {
@@ -796,19 +796,19 @@
   gap: 5px;
   margin-top: 8px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 .catalog-pending-edit strong {
   color: var(--brand-primary-dark);
-  font-size: 10px;
+  font-size: var(--text-label);
   font-weight: 600;
 }
 
 .catalog-table .directory-approval-note {
   margin: 4px 0 0;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--text-label);
 }
 
 @media (max-width: 600px) {

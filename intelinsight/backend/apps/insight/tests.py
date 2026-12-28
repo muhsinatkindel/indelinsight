@@ -13,6 +13,7 @@ from .models import (
     Role,
     User,
     UserProfile,
+    Workstream,
 )
 
 
@@ -1104,6 +1105,80 @@ class SharedAuthApiTests(TestCase):
 
         self.assertEqual(response.status_code, 401)
 
+    def test_business_head_and_state_head_have_dashboard_only_access(self):
+        for role_name, email in (
+            ('Business Head', 'bh-only@indelmoney.com'),
+            ('State Head', 'sh-only@indelmoney.com'),
+        ):
+            role, _ = Role.objects.get_or_create(
+                name=role_name,
+                defaults={'status': 'active'},
+            )
+            user = User.objects.create_user(
+                email=email,
+                password='A-strong-example-password-110',
+                user_type='department',
+            )
+            UserProfile.objects.create(
+                user=user,
+                name=f'{role_name} User',
+                role=role,
+                department=self.get_department('IT Software Department'),
+                office_code='OFF-701',
+                employee_code=f'EMP-{role.pk}',
+                address='Regional office',
+                phone_number=f'555700{role.pk:04d}',
+            )
+            self.client.force_login(user)
+
+            access = self.client.get('/api/access/')
+            self.assertEqual(access.status_code, 200)
+            self.assertTrue(access.json()['isDashboardOnly'])
+
+            self.assertEqual(self.client.get('/api/profile/').status_code, 403)
+            self.assertEqual(self.client.get('/api/users/').status_code, 403)
+            self.assertEqual(self.client.get('/api/branches/').status_code, 403)
+            self.assertEqual(self.client.get('/api/departments/').status_code, 403)
+            self.assertEqual(self.client.get('/api/roles/').status_code, 403)
+            self.assertEqual(self.client.get('/api/workstreams/').status_code, 403)
+            self.assertEqual(self.post_json('/api/register/user/', {}).status_code, 403)
+            self.assertEqual(self.post_json('/api/register/branch/', {}).status_code, 403)
+
+    def test_only_it_software_can_add_or_edit_catalogs(self):
+        ops_user = User.objects.create_user(
+            email='ops-catalog@indelmoney.com',
+            password='A-strong-example-password-111',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=ops_user,
+            name='Ops Catalog User',
+            role=self.get_role('Employee'),
+            department=self.get_department('Operations'),
+            office_code='OFF-601',
+            employee_code='EMP-601',
+            address='Ops office',
+            phone_number='5556000001',
+        )
+        dept = self.get_department('Operations')
+        role = self.get_role('Employee')
+        workstream = Workstream.objects.create(name='Initial Stream', status='active')
+
+        self.client.force_login(ops_user)
+        # Non-IT users can still view lists, but cannot add, edit, or toggle status.
+        self.assertEqual(self.client.get('/api/departments/').status_code, 200)
+        self.assertEqual(self.client.get('/api/roles/').status_code, 200)
+        self.assertEqual(self.client.get('/api/workstreams/').status_code, 200)
+        self.assertEqual(self.post_json('/api/departments/', {'name': 'New Dept'}).status_code, 403)
+        self.assertEqual(self.post_json('/api/roles/', {'name': 'New Role'}).status_code, 403)
+        self.assertEqual(self.post_json('/api/workstreams/', {'name': 'New Stream'}).status_code, 403)
+        self.assertEqual(self.patch_json(f'/api/departments/{dept.pk}/', {'name': 'Renamed'}).status_code, 403)
+        self.assertEqual(self.patch_json(f'/api/roles/{role.pk}/', {'name': 'Renamed'}).status_code, 403)
+        self.assertEqual(self.patch_json(f'/api/workstreams/{workstream.pk}/', {'name': 'Renamed'}).status_code, 403)
+        self.assertEqual(self.patch_json(f'/api/departments/{dept.pk}/status/', {'status': 'inactive'}).status_code, 403)
+        self.assertEqual(self.patch_json(f'/api/roles/{role.pk}/status/', {'status': 'inactive'}).status_code, 403)
+        self.assertEqual(self.patch_json(f'/api/workstreams/{workstream.pk}/status/', {'status': 'inactive'}).status_code, 403)
+
     def test_user_can_view_and_update_their_profile(self):
         user = User.objects.create_user(
             email='profile-user@example.com',
@@ -1127,10 +1202,21 @@ class SharedAuthApiTests(TestCase):
         self.assertEqual(get_response.json()['profileType'], 'user')
         self.assertEqual(get_response.json()['employeeCode'], 'EMP-201')
 
-        # Users cannot edit their own details via /api/profile/ or /api/users/<self>/.
+        # Users cannot edit their own account via /api/profile/ (POST or PATCH) or /api/users/<self>/.
         self.assertEqual(
             self.post_json('/api/profile/', {
                 'name': 'Updated User',
+            }).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.patch_json('/api/profile/', {
+                'name': 'Updated User',
+                'email': 'profile-user@indelmoney.com',
+                'phone': '5551234501',
+                'officeCode': 'OFF-201',
+                'employeeCode': 'EMP-201',
+                'address': 'Updated address details',
             }).status_code,
             403,
         )
@@ -1140,6 +1226,109 @@ class SharedAuthApiTests(TestCase):
             }).status_code,
             403,
         )
+
+        # A non-IT Software user cannot edit another user's profile.
+        non_it_editor = User.objects.create_user(
+            email='ops-editor@indelmoney.com',
+            password='A-strong-example-password-108',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=non_it_editor,
+            name='Ops Editor',
+            role=self.get_role('Employee'),
+            department=self.get_department('Operations'),
+            office_code='OFF-801',
+            employee_code='EMP-801',
+            address='Ops office',
+            phone_number='5558880001',
+        )
+        self.client.force_login(non_it_editor)
+        self.assertEqual(
+            self.patch_json(f'/api/users/{user.pk}/', {
+                'name': 'Updated User',
+                'email': 'profile-user@indelmoney.com',
+                'phone': '5551234501',
+                'officeCode': 'OFF-201',
+                'employeeCode': 'EMP-201',
+                'address': 'Updated address details',
+                'branchAccess': 'No branch access',
+                'role': self.get_role('Employee').pk,
+                'department': self.get_department('Operations').pk,
+            }).status_code,
+            403,
+        )
+
+        # An active user in IT Software Department can submit the edit (maker).
+        it_editor = User.objects.create_user(
+            email='it-editor-profile@indelmoney.com',
+            password='A-strong-example-password-107',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=it_editor,
+            name='IT Editor',
+            role=self.get_role('Employee'),
+            department=self.get_department('IT Software Department'),
+            office_code='OFF-900',
+            employee_code='EMP-900',
+            address='IT office',
+            phone_number='5559990000',
+        )
+        self.client.force_login(it_editor)
+        stage_response = self.patch_json(f'/api/users/{user.pk}/', {
+            'name': 'Updated User',
+            'email': 'profile-user@indelmoney.com',
+            'phone': '5551234501',
+            'officeCode': 'OFF-201',
+            'employeeCode': 'EMP-201',
+            'address': 'Updated address details',
+            'branchAccess': 'No branch access',
+            'role': self.get_role('Employee').pk,
+            'department': self.get_department('Operations').pk,
+        })
+        self.assertEqual(stage_response.status_code, 202)
+        pending_edit = stage_response.json()['pendingEdit']
+        self.assertEqual(pending_edit['targetId'], user.pk)
+
+        # Profile values are unchanged until approved.
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'profile-user@example.com')
+
+        # Neither the editor (maker) nor the subject can approve the edit.
+        self.assertEqual(
+            self.post_json(f"/api/edits/{pending_edit['id']}/approve/", {}).status_code,
+            403,
+        )
+        self.client.force_login(user)
+        self.assertEqual(
+            self.post_json(f"/api/edits/{pending_edit['id']}/approve/", {}).status_code,
+            403,
+        )
+
+        # A third active user in IT Software Department can approve the pending edit (checker).
+        approver = User.objects.create_user(
+            email='it-approver-profile@indelmoney.com',
+            password='A-strong-example-password-109',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=approver,
+            name='IT Approver',
+            role=self.get_role('Employee'),
+            department=self.get_department('IT Software Department'),
+            office_code='OFF-901',
+            employee_code='EMP-901',
+            address='IT office',
+            phone_number='5559990001',
+        )
+        self.client.force_login(approver)
+        approve_response = self.post_json(f"/api/edits/{pending_edit['id']}/approve/", {})
+        self.assertEqual(approve_response.status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'profile-user@indelmoney.com')
+        self.assertEqual(user.user_profile.name, 'Updated User')
+        self.assertEqual(user.user_profile.address, 'Updated address details')
 
     def test_branch_user_can_view_and_update_their_profile(self):
         user = User.objects.create_user(

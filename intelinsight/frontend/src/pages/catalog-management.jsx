@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAuth, patchAuth, postAuth } from "../authApi.js";
-import { canManageDirectory } from "../directory-permissions.js";
+import { canManageCatalog } from "../directory-permissions.js";
 import AppShell from "./app-shell.jsx";
 import Pagination from "./pagination.jsx";
+import SearchableSelect from "./searchable-select.jsx";
 import "./register.css";
 import "./catalog-management.css";
 
@@ -74,7 +75,7 @@ export default function CatalogManagement({ type }) {
         if (active) {
           setItems(result.items);
           setProfile(profile);
-          setCanAdd(canManageDirectory(profile));
+          setCanAdd(canManageCatalog(profile));
         }
       })
       .catch((requestError) => {
@@ -477,32 +478,39 @@ export default function CatalogManagement({ type }) {
                 </label>
                 <label className="catalog-filter-field catalog-filter-status">
                   Status
-                  <select
+                  <SearchableSelect
+                    compact
                     value={statusFilter}
                     onChange={(event) => changeStatusFilter(event.target.value)}
-                  >
-                    <option value="all">All ({items.length})</option>
-                    <option value="active">Active ({activeItems.length})</option>
-                    <option value="inactive">
-                      Inactive ({inactiveItems.length})
-                    </option>
-                  </select>
+                    searchPlaceholder="Search status..."
+                    options={[
+                      { value: "all", label: `All (${items.length})` },
+                      { value: "active", label: `Active (${activeItems.length})` },
+                      {
+                        value: "inactive",
+                        label: `Inactive (${inactiveItems.length})`,
+                      },
+                    ]}
+                  />
                 </label>
                 <label className="catalog-filter-field">
                   Created By
-                  <select
+                  <SearchableSelect
+                    compact
                     value={createdByFilter}
                     onChange={(event) =>
                       changeCreatedByFilter(event.target.value)
                     }
-                  >
-                    <option value="">All Creators</option>
-                    {createdByOptions.map((creator) => (
-                      <option key={creator} value={creator}>
-                        {creator}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="All Creators"
+                    searchPlaceholder="Search creators..."
+                    options={[
+                      { value: "", label: "All Creators" },
+                      ...createdByOptions.map((creator) => ({
+                        value: creator,
+                        label: creator,
+                      })),
+                    ]}
+                  />
                 </label>
                 <label className="catalog-filter-field">
                   Created At

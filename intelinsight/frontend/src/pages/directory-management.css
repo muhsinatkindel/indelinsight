@@ -68,7 +68,7 @@
 .directory-branch-page .directory-heading h1 {
   margin: 0 0 2px;
   color: #0b2459;
-  font-size: 21px;
+  font-size: var(--text-page-title);
   font-weight: 700;
   letter-spacing: -0.3px;
 }
@@ -76,7 +76,7 @@
 .directory-user-card .registration-intro,
 .directory-branch-page .registration-intro {
   color: #64748b;
-  font-size: 11.5px;
+  font-size: var(--text-label);
 }
 
 .directory-user-card .directory-add-link,
@@ -88,7 +88,7 @@
   border-radius: 10px;
   background: linear-gradient(135deg, #17479e 0%, #2159bd 100%);
   color: #ffffff;
-  font-size: 11.5px;
+  font-size: var(--text-body);
   font-weight: 600;
   box-shadow: 0 4px 12px rgba(23, 71, 158, 0.26);
   transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
@@ -201,7 +201,7 @@
 
 .directory-stat-label {
   color: #64748b;
-  font-size: 10px;
+  font-size: var(--text-badge);
   font-weight: 600;
   letter-spacing: 0.25px;
   white-space: nowrap;
@@ -256,7 +256,7 @@
 .directory-heading h1 {
   margin: 0 0 6px;
   color: var(--brand-primary-dark);
-  font-size: 20px;
+  font-size: var(--text-page-title);
 }
 
 .directory-add-link {
@@ -265,7 +265,7 @@
   border-radius: 8px;
   background: var(--brand-primary);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--text-body);
   font-weight: 600;
   text-decoration: none;
 }
@@ -287,13 +287,13 @@
 .directory-permission-note {
   margin: 0 0 18px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .directory-empty-state {
   margin: 0;
   color: #0D47A1;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-style: italic;
 }
 
@@ -313,7 +313,7 @@
   background: #fff;
   color: var(--brand-primary-dark);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -336,7 +336,7 @@
 
 .directory-pagination span {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-body);
 }
 
 .directory-branch-table-wrap {
@@ -359,7 +359,7 @@
   padding: 10px 12px;
   border-bottom: 1px solid #edf2fa;
   color: var(--text-main);
-  font-size: 11px;
+  font-size: var(--text-body);
   line-height: 1.35;
   text-align: left;
   vertical-align: middle;
@@ -369,7 +369,7 @@
   background: linear-gradient(180deg, #f3f6fe 0%, #e9eefb 100%);
   color: #0f2a62;
   border-bottom: 1.5px solid #cbd7f3;
-  font-size: 9.5px;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.55px;
   text-transform: uppercase;
@@ -407,7 +407,7 @@
   border-radius: 999px;
   background: #ede9fe;
   color: #5b21b6;
-  font-size: 10px;
+  font-size: var(--text-badge);
   font-weight: 600;
   line-height: 1.3;
   white-space: normal;
@@ -485,7 +485,7 @@
   padding: 3px 9px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: var(--text-badge);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -541,7 +541,7 @@
   background: #f0f4ff;
   color: #17479e;
   font: inherit;
-  font-size: 10px;
+  font-size: var(--text-label);
   font-weight: 600;
   text-align: left;
   text-decoration: none;
@@ -597,7 +597,7 @@
   border-radius: 8px;
   background: #ffffff;
   color: #17479e;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   text-decoration: none;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
@@ -655,7 +655,7 @@
 .directory-details dt {
   margin-bottom: 3px;
   color: #64748b;
-  font-size: 9.5px;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.45px;
   text-transform: uppercase;
@@ -665,7 +665,7 @@
   margin: 0;
   overflow-wrap: anywhere;
   color: #0f172a;
-  font-size: 12px;
+  font-size: var(--text-body);
   font-weight: 500;
 }
 
@@ -681,7 +681,7 @@
   background: #fff;
   color: var(--brand-primary-dark);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -727,7 +727,7 @@
   min-height: 26px;
   padding: 3px 10px;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: var(--text-label);
   font-weight: 600;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
@@ -794,7 +794,7 @@
   gap: 4px;
   min-width: 0;
   color: #475569;
-  font-size: 9.5px;
+  font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -810,7 +810,7 @@
   background: #f8faff;
   color: var(--text-main);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--text-body);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -835,7 +835,7 @@
   background: #fef2f2;
   color: #b91c1c;
   font: inherit;
-  font-size: 10.5px;
+  font-size: var(--text-label);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -862,7 +862,7 @@
   background: #fff;
   color: var(--brand-primary-dark);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -894,12 +894,12 @@
 
 .directory-no-actions {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .directory-approval-note {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .directory-pending-edit {
@@ -913,13 +913,13 @@
 .directory-pending-edit h3 {
   margin: 0 0 6px;
   color: var(--brand-primary-dark);
-  font-size: 12px;
+  font-size: var(--text-section-title);
 }
 
 .directory-pending-edit>p {
   margin: 0 0 8px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 .directory-pending-edit dl {
@@ -931,7 +931,7 @@
   border-radius: 12px;
   background: #fff0ed;
   color: #0D47A1;
-  font-size: 10px;
+  font-size: var(--text-badge);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -961,7 +961,7 @@
   min-height: 38px;
   padding: 0 14px;
   margin-top: 0;
-  font-size: 13px;
+  font-size: var(--text-body);
   letter-spacing: 0;
 }
 
@@ -979,7 +979,7 @@
   align-items: center;
   gap: 6px;
   color: var(--brand-primary);
-  font-size: 12px;
+  font-size: var(--text-body);
   font-weight: 600;
   text-decoration: none;
 }
@@ -1022,7 +1022,7 @@
 .branch-detail-section-title {
   margin: 0 0 10px;
   color: var(--brand-primary-dark);
-  font-size: 13px;
+  font-size: var(--text-section-title);
   font-weight: 700;
 }
 
@@ -1037,7 +1037,7 @@
 .branch-detail-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11.5px;
+  font-size: var(--text-body);
   text-align: left;
 }
 
@@ -1065,7 +1065,7 @@
   background: linear-gradient(180deg, #f3f5fd 0%, #eaeefd 100%);
   color: #17479e;
   border-bottom: 1.5px solid #c7d2fe;
-  font-size: 9.5px;
+  font-size: var(--text-label);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.45px;
@@ -1075,7 +1075,7 @@
   width: 240px;
   background: #f9faff;
   color: #334155;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
 }
 
@@ -1083,7 +1083,7 @@
   width: 180px;
   background: #f4f7fc;
   color: var(--brand-primary-dark);
-  font-size: 12px;
+  font-size: var(--text-body);
   font-weight: 700;
   vertical-align: top;
 }

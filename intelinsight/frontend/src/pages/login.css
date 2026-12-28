@@ -109,7 +109,7 @@
   padding: 0;
   background: #ffffff;
   color: #0b1838;
-  font-family: "Poppins", sans-serif;
+  font-family: var(--app-font-family);
   box-sizing: border-box;
   -webkit-font-smoothing: antialiased;
 }
@@ -172,7 +172,7 @@
   border-radius: 999px;
   background: #f0f4fd;
   color: #1b3d84;
-  font-size: 9.5px;
+  font-size: var(--text-badge);
   font-weight: 700;
   letter-spacing: 0.55px;
   text-transform: uppercase;
@@ -203,7 +203,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  font-size: 31px;
+  font-size: var(--text-auth-title);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.6px;
@@ -215,8 +215,8 @@
 .login-ref-subtitle {
   margin: 0 0 26px;
   color: #475569;
-  font-family: "Poppins", sans-serif;
-  font-size: 11px;
+  font-family: var(--app-font-family);
+  font-size: var(--text-label);
   font-weight: 400;
   line-height: 1.5;
   animation: loginRefFade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
@@ -239,7 +239,7 @@
   border-radius: 9px;
   background: #fef2f2;
   color: #991b1b;
-  font-size: 11.5px;
+  font-size: var(--text-body);
   font-weight: 500;
   line-height: 1.4;
   animation: loginErrorShake 0.36s ease;
@@ -258,7 +258,7 @@
 
 .login-ref-field label {
   color: #1e293b;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
 }
 
@@ -294,7 +294,7 @@
   background: #ffffff;
   color: #0f172a;
   font: inherit;
-  font-size: 11.5px;
+  font-size: var(--text-body);
   box-sizing: border-box;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -353,7 +353,7 @@
   align-items: center;
   gap: 7px;
   color: #475569;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 400;
   cursor: pointer;
   user-select: none;
@@ -369,7 +369,7 @@
 
 .login-ref-forgot {
   color: #17479e;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 600;
   text-decoration: none;
   transition: color 0.15s ease;
@@ -395,7 +395,7 @@
   background: linear-gradient(90deg, #1b4db2 0%, #123e96 100%);
   color: #ffffff;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-body);
   font-weight: 600;
   letter-spacing: 0.15px;
   cursor: pointer;
@@ -453,7 +453,7 @@
   margin: 16px 0 0;
   text-align: center;
   color: #475569;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 400;
   animation: loginRefFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
 }
@@ -471,7 +471,7 @@
   padding-top: 16px;
   border-top: 1px solid #e6ebf5;
   color: #475569;
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 400;
   animation: loginRefFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.38s both;
 }
@@ -678,14 +678,14 @@
 
 .login-ref-workspace-badge strong {
   color: #ffffff;
-  font-size: 11.5px;
+  font-size: var(--text-label);
   font-weight: 600;
   line-height: 1.25;
 }
 
 .login-ref-workspace-badge span {
   color: #bfd1ee;
-  font-size: 9.5px;
+  font-size: var(--text-badge);
   line-height: 1.25;
 }
 
@@ -715,7 +715,7 @@
   border-radius: 999px;
   background: rgba(16, 48, 118, 0.56);
   color: #e2edff;
-  font-size: 10.5px;
+  font-size: var(--text-badge);
   font-weight: 500;
   white-space: nowrap;
   transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
@@ -755,7 +755,7 @@
   }
 
   .login-ref-title {
-    font-size: 25px;
+    font-size: 24px;
   }
 
   .login-ref-brand {

@@ -14,6 +14,7 @@ import {
   canManageDirectory,
 } from "../directory-permissions.js";
 import AppShell from "./app-shell.jsx";
+import SearchableSelect from "./searchable-select.jsx";
 import "./register.css";
 import "./directory-management.css";
 
@@ -420,18 +421,20 @@ export default function BranchDetails() {
                   </label>
                   <label>
                     State
-                    <select
+                    <SearchableSelect
                       name="state"
                       value={form.state}
                       onChange={handleChange}
-                    >
-                      <option value="">Select State</option>
-                      {states.map((stateItem) => (
-                        <option key={stateItem.id} value={stateItem.id}>
-                          {stateItem.name}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="Select State"
+                      searchPlaceholder="Search states..."
+                      options={[
+                        { value: "", label: "Select State" },
+                        ...states.map((stateItem) => ({
+                          value: String(stateItem.id),
+                          label: stateItem.name,
+                        })),
+                      ]}
+                    />
                   </label>
 
                   {BRANCH_MAPPING_GROUPS.map((group) => (
@@ -452,27 +455,32 @@ export default function BranchDetails() {
                         return (
                           <label key={field.key}>
                             {field.label}
-                            <select
+                            <SearchableSelect
                               name={field.key}
                               value={form[field.key]}
                               onChange={handleChange}
-                            >
-                              <option value="">{field.emptyLabel}</option>
-                              {!hasCurrentInOptions && (
-                                <option value={currentId}>
-                                  {currentName || `User #${currentId}`}{" "}
-                                  (inactive)
-                                </option>
-                              )}
-                              {options.map((person) => (
-                                <option key={person.id} value={person.id}>
-                                  {person.name}
-                                  {person.employeeCode
-                                    ? ` (${person.employeeCode})`
-                                    : ""}
-                                </option>
-                              ))}
-                            </select>
+                              placeholder={field.emptyLabel}
+                              searchPlaceholder={`Search ${field.shortLabel}...`}
+                              options={[
+                                { value: "", label: field.emptyLabel },
+                                ...(!hasCurrentInOptions
+                                  ? [
+                                      {
+                                        value: String(currentId),
+                                        label: `${currentName || `User #${currentId}`} (inactive)`,
+                                      },
+                                    ]
+                                  : []),
+                                ...options.map((person) => ({
+                                  value: String(person.id),
+                                  label: `${person.name}${
+                                    person.employeeCode
+                                      ? ` (${person.employeeCode})`
+                                      : ""
+                                  }`,
+                                })),
+                              ]}
+                            />
                             {options.length === 0 && (
                               <span className="field-hint">
                                 No active approved {field.roleName} users yet.

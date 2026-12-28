@@ -212,9 +212,8 @@ export default function Login() {
                     key={slide.src}
                     src={slide.src}
                     alt={slide.alt}
-                    className={`login-ref-photo login-ref-carousel-slide ${
-                      index === activeSlide ? "is-active" : ""
-                    }`}
+                    className={`login-ref-photo login-ref-carousel-slide ${index === activeSlide ? "is-active" : ""
+                      }`}
                   />
                 ))}
                 <div
@@ -229,49 +228,23 @@ export default function Login() {
                       role="tab"
                       aria-selected={index === activeSlide}
                       aria-label={`Show slide ${index + 1}`}
-                      className={`login-ref-carousel-dot ${
-                        index === activeSlide ? "is-active" : ""
-                      }`}
+                      className={`login-ref-carousel-dot ${index === activeSlide ? "is-active" : ""
+                        }`}
                       onClick={() => setActiveSlide(index)}
                     />
                   ))}
                 </div>
                 <span
                   key={`${activeSlide}-${carouselPaused ? "paused" : "play"}`}
-                  className={`login-ref-carousel-progress ${
-                    carouselPaused ? "is-paused" : ""
-                  }`}
+                  className={`login-ref-carousel-progress ${carouselPaused ? "is-paused" : ""
+                    }`}
                   aria-hidden="true"
                 />
               </div>
 
-              <div className="login-ref-workspace-badge">
-                <span className="material-symbols-outlined">shield</span>
-                <div>
-                  <strong>Secure NBFC Corporate Workspace</strong>
-                  <span>Enterprise Grade Protection • Role-Based Access</span>
-                </div>
-              </div>
             </div>
 
-            <div className="login-ref-chips">
-              <div className="login-ref-chips-row">
-                <span className="login-ref-chip">
-                  <span className="material-symbols-outlined">account_balance</span>
-                  <span>Branch Operations</span>
-                </span>
-                <span className="login-ref-chip">
-                  <span className="material-symbols-outlined">verified_user</span>
-                  <span>Approval Workflow</span>
-                </span>
-              </div>
-              <div className="login-ref-chips-row">
-                <span className="login-ref-chip">
-                  <span className="material-symbols-outlined">edit_document</span>
-                  <span>Audit Logging</span>
-                </span>
-              </div>
-            </div>
+
           </div>
         </aside>
       </div>

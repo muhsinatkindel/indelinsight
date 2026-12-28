@@ -2,12 +2,41 @@ const IT_SOFTWARE_DEPARTMENTS = new Set([
   "it software department",
 ]);
 
+const DASHBOARD_ONLY_ROLES = new Set([
+  "business head",
+  "bh",
+  "state head",
+  "sh",
+]);
+
 export function isActiveAccount(profile) {
   return profile?.isActive === true;
 }
 
+export function isDashboardOnlyRole(profile) {
+  if (!profile) return false;
+  if (profile.isSuperuser === true) return false;
+  if (profile.isDashboardOnly === true) return true;
+  const roleNames = Array.isArray(profile.roles)
+    ? profile.roles.map((r) => (typeof r === "string" ? r : r?.name || ""))
+    : profile.role
+      ? String(profile.role).split(",")
+      : [];
+  return roleNames.some((name) =>
+    DASHBOARD_ONLY_ROLES.has(String(name).trim().toLowerCase()),
+  );
+}
+
+export function isDashboardOnlyAccount(profile) {
+  if (!profile) return false;
+  if (profile.isSuperuser === true) return false;
+  return profile.userType === "branch" || isDashboardOnlyRole(profile);
+}
+
 export function isItSoftwareDepartment(profile) {
-  if (!isActiveAccount(profile)) return false;
+  if (!isActiveAccount(profile) || isDashboardOnlyAccount(profile)) {
+    return false;
+  }
   if (profile?.isSuperuser === true) return true;
   const department = (profile?.department || "").trim().toLowerCase();
   return (
@@ -17,10 +46,19 @@ export function isItSoftwareDepartment(profile) {
 }
 
 export function canManageDirectory(profile) {
-  return (
-    isActiveAccount(profile) &&
-    (profile?.isSuperuser === true || profile?.userType !== "branch")
-  );
+  return isActiveAccount(profile) && !isDashboardOnlyAccount(profile);
+}
+
+export function canAddUsers(profile) {
+  return canManageDirectory(profile) && isItSoftwareDepartment(profile);
+}
+
+export function canAddBranches(profile) {
+  return canManageDirectory(profile) && isItSoftwareDepartment(profile);
+}
+
+export function canManageCatalog(profile) {
+  return canManageDirectory(profile) && isItSoftwareDepartment(profile);
 }
 
 export function canApproveAccount(profile, account) {
@@ -45,6 +83,21 @@ export function canApprovePendingEdit(profile, pendingEdit, account = null) {
     return false;
   }
   return true;
+}
+
+export function canEditUser(profile, user) {
+  if (!user || !canManageDirectory(profile)) return false;
+  const isApproved = user.isApproved ?? user.isActive;
+  const isInactive = (user.status || "active") === "inactive";
+  if (
+    !isApproved ||
+    isInactive ||
+    user.pendingEdit ||
+    user.id === profile?.id
+  ) {
+    return false;
+  }
+  return isItSoftwareDepartment(profile);
 }
 
 export function canEditBranch(profile, branch) {

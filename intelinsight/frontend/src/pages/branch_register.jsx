@@ -12,7 +12,9 @@ import {
   focusFirstFieldError,
   validateBranchRegistrationStepOne,
 } from "../validation.js";
+import { canAddBranches } from "../directory-permissions.js";
 import AppShell from "./app-shell.jsx";
+import SearchableSelect from "./searchable-select.jsx";
 import "./register.css";
 
 const initialForm = {
@@ -81,18 +83,26 @@ export default function BranchRegister() {
   useEffect(() => {
     let active = true;
 
-    getAuth("registration-options")
-      .then((options) => {
-        if (active) {
-          setStates(options.states || []);
-          setMappingOptions({
-            ...EMPTY_BRANCH_MAPPING_OPTIONS,
-            ...(options.branchMappingOptions || {}),
-          });
+    Promise.all([getAuth("access"), getAuth("registration-options")])
+      .then(([access, options]) => {
+        if (!active) return;
+        if (!canAddBranches(access)) {
+          navigate("/branches", { replace: true });
+          return;
         }
+        setStates(options.states || []);
+        setMappingOptions({
+          ...EMPTY_BRANCH_MAPPING_OPTIONS,
+          ...(options.branchMappingOptions || {}),
+        });
       })
       .catch((error) => {
-        if (active) setOptionsError(error.message);
+        if (!active) return;
+        if (error.status === 401) {
+          navigate("/login", { replace: true });
+          return;
+        }
+        setOptionsError(error.message);
       })
       .finally(() => {
         if (active) setOptionsLoading(false);
@@ -410,7 +420,7 @@ export default function BranchRegister() {
 
               <label>
                 State
-                <select
+                <SearchableSelect
                   ref={stateRef}
                   name="state"
                   className={fieldErrors.state ? "input-error" : undefined}
@@ -421,21 +431,30 @@ export default function BranchRegister() {
                   value={form.state}
                   onChange={handleChange}
                   disabled={optionsLoading || !states.length}
-                  required
-                >
-                  <option value="">
-                    {optionsLoading
+                  placeholder={
+                    optionsLoading
                       ? "Loading states..."
                       : states.length
                         ? "Select State"
-                        : "No states available"}
-                  </option>
-                  {states.map((stateItem) => (
-                    <option key={stateItem.id} value={stateItem.id}>
-                      {stateItem.name}
-                    </option>
-                  ))}
-                </select>
+                        : "No states available"
+                  }
+                  searchPlaceholder="Search states..."
+                  required
+                  options={[
+                    {
+                      value: "",
+                      label: optionsLoading
+                        ? "Loading states..."
+                        : states.length
+                          ? "Select State"
+                          : "No states available",
+                    },
+                    ...states.map((stateItem) => ({
+                      value: String(stateItem.id),
+                      label: stateItem.name,
+                    })),
+                  ]}
+                />
                 {fieldErrors.state && (
                   <span
                     className="field-error"
@@ -511,7 +530,7 @@ export default function BranchRegister() {
                     return (
                       <label key={field.key}>
                         {field.label}
-                        <select
+                        <SearchableSelect
                           ref={(el) => {
                             mappingRefs.current[field.key] = el;
                           }}
@@ -526,21 +545,29 @@ export default function BranchRegister() {
                           value={form[field.key]}
                           onChange={handleChange}
                           disabled={optionsLoading || Boolean(defaultPassword)}
-                        >
-                          <option value="">
-                            {optionsLoading
+                          placeholder={
+                            optionsLoading
                               ? `Loading ${field.shortLabel}...`
-                              : field.emptyLabel}
-                          </option>
-                          {options.map((person) => (
-                            <option key={person.id} value={person.id}>
-                              {person.name}
-                              {person.employeeCode
-                                ? ` (${person.employeeCode})`
-                                : ""}
-                            </option>
-                          ))}
-                        </select>
+                              : field.emptyLabel
+                          }
+                          searchPlaceholder={`Search ${field.shortLabel}...`}
+                          options={[
+                            {
+                              value: "",
+                              label: optionsLoading
+                                ? `Loading ${field.shortLabel}...`
+                                : field.emptyLabel,
+                            },
+                            ...options.map((person) => ({
+                              value: String(person.id),
+                              label: `${person.name}${
+                                person.employeeCode
+                                  ? ` (${person.employeeCode})`
+                                  : ""
+                              }`,
+                            })),
+                          ]}
+                        />
                         {fieldErrors[field.key] && (
                           <span
                             className="field-error"

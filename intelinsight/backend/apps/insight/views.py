@@ -46,12 +46,49 @@ IT_SOFTWARE_DEPARTMENT_NAMES = {
     'it software department',
 }
 
+DASHBOARD_ONLY_ROLE_NAMES = {
+    'business head',
+    'bh',
+    'state head',
+    'sh',
+}
+
+
+def _is_dashboard_only_role(user):
+    if not user or not user.is_authenticated or not user.is_active:
+        return False
+    if user.is_superuser:
+        return False
+    profile = (
+        UserProfile.objects
+        .select_related('role')
+        .prefetch_related('roles')
+        .filter(user=user)
+        .first()
+    )
+    if profile is None:
+        return False
+    return any(
+        role.name.strip().lower() in DASHBOARD_ONLY_ROLE_NAMES
+        for role in _active_user_roles(profile)
+    )
+
+
+def _is_dashboard_only_user(user):
+    if not user or not user.is_authenticated or not user.is_active:
+        return False
+    if user.is_superuser:
+        return False
+    return user.user_type == 'branch' or _is_dashboard_only_role(user)
+
 
 def _is_it_software_user(user):
     if not user or not user.is_authenticated or not user.is_active:
         return False
     if user.is_superuser:
         return True
+    if _is_dashboard_only_user(user):
+        return False
     profile = getattr(user, 'user_profile', None)
     if profile is None or profile.department is None:
         return False
@@ -370,10 +407,10 @@ def _directory_access_error(request):
             {'error': 'Please sign in to view users and branches.'},
             status=401,
         )
-    if request.user.user_type == 'branch' and not request.user.is_superuser:
+    if _is_dashboard_only_user(request.user):
         return JsonResponse(
             {
-                'error': 'Branch accounts can only access the dashboard.',
+                'error': 'Branch, Business Head, and State Head accounts can only access the dashboard.',
             },
             status=403,
         )
@@ -384,15 +421,26 @@ def _directory_write_access_error(request, action='modify entries'):
     access_error = _directory_access_error(request)
     if access_error:
         return access_error
-    if request.user.user_type == 'branch' and not request.user.is_superuser:
+    if _is_dashboard_only_user(request.user):
         return JsonResponse(
             {
                 'error': (
-                    'Branch accounts have view-only access and cannot '
+                    'Branch, Business Head, and State Head accounts have view-only access and cannot '
                     f'{action}.'
                 ),
             },
             status=403,
+        )
+    return None
+
+
+def _it_software_write_access_error(request, action='modify entries'):
+    access_error = _directory_write_access_error(request, action)
+    if access_error:
+        return access_error
+    if not _is_it_software_user(request.user):
+        return _it_software_branch_error(
+            f'Only active users in the IT Software Department can {action}.'
         )
     return None
 
@@ -450,6 +498,7 @@ def account_access(request):
         'email': request.user.email,
         'isActive': request.user.is_active,
         'isSuperuser': request.user.is_superuser,
+        'isDashboardOnly': _is_dashboard_only_user(request.user),
         'userType': request.user.user_type,
         'profileType': profile_type,
         'role': ', '.join(r.name for r in active_roles),
@@ -564,7 +613,7 @@ def _manage_catalog_items(request, model, label):
             'items': [_catalog_item_data(item) for item in catalog_items],
         })
 
-    write_error = _directory_write_access_error(
+    write_error = _it_software_write_access_error(
         request,
         f'add {label.lower()}s',
     )
@@ -636,7 +685,7 @@ def manage_workstreams(request):
 
 
 def _edit_catalog_item(request, model, item_id, label):
-    access_error = _directory_write_access_error(
+    access_error = _it_software_write_access_error(
         request,
         f'edit {label.lower()}s',
     )
@@ -738,7 +787,7 @@ def _parse_requested_status(request):
 
 
 def _toggle_catalog_status(request, model, item_id, label):
-    access_error = _directory_write_access_error(
+    access_error = _it_software_write_access_error(
         request,
         f'update {label.lower()} status',
     )
@@ -1013,11 +1062,11 @@ def _approval_access_error(request):
             {'error': 'Please sign in with an active account to approve entries.'},
             status=401,
         )
-    if request.user.user_type == 'branch' and not request.user.is_superuser:
+    if _is_dashboard_only_user(request.user):
         return JsonResponse(
             {
                 'error': (
-                    'Branch accounts have view-only access and cannot '
+                    'Branch, Business Head, and State Head accounts have view-only access and cannot '
                     'approve entries.'
                 ),
             },
@@ -1420,7 +1469,7 @@ def approve_branch(request, branch_id):
 
 @require_http_methods(['PATCH'])
 def edit_user(request, user_id):
-    access_error = _directory_write_access_error(request, 'edit users')
+    access_error = _it_software_write_access_error(request, 'edit users')
     if access_error:
         return access_error
 
@@ -1609,14 +1658,9 @@ def edit_branch(request, branch_id):
             'item': _serialize_branch(profile, pending_edit, latest_edit),
         })
 
-    access_error = _directory_write_access_error(request, 'edit branches')
+    access_error = _it_software_write_access_error(request, 'edit branches')
     if access_error:
         return access_error
-
-    if not _is_it_software_user(request.user):
-        return _it_software_branch_error(
-            'Only active users in the IT Software Department can edit branches.'
-        )
 
     user = get_object_or_404(User, pk=branch_id, user_type='branch')
     if user.pk == request.user.pk:
@@ -2012,7 +2056,7 @@ def _resolve_registration_password(data, email, user_type, default_password):
 
 @require_POST
 def register_user(request):
-    access_error = _directory_write_access_error(request, 'add users')
+    access_error = _it_software_write_access_error(request, 'add users')
     if access_error:
         return access_error
 
@@ -2165,7 +2209,7 @@ def register_user(request):
 
 @require_POST
 def validate_branch_registration(request):
-    access_error = _directory_write_access_error(request, 'add branches')
+    access_error = _it_software_write_access_error(request, 'add branches')
     if access_error:
         return access_error
 
@@ -2229,7 +2273,7 @@ def validate_branch_registration(request):
 
 @require_POST
 def register_branch(request):
-    access_error = _directory_write_access_error(request, 'add branches')
+    access_error = _it_software_write_access_error(request, 'add branches')
     if access_error:
         return access_error
 
@@ -2398,13 +2442,13 @@ def logout_user(request):
     return JsonResponse({'message': 'Signed out successfully.'})
 
 
-@require_http_methods(['GET', 'POST'])
+@require_http_methods(['GET', 'POST', 'PATCH'])
 def account_profile(request):
     if not request.user.is_authenticated or not request.user.is_active:
         return JsonResponse({'error': 'Please sign in to view your profile.'}, status=401)
-    if request.user.user_type == 'branch' and not request.user.is_superuser:
+    if _is_dashboard_only_user(request.user):
         return JsonResponse(
-            {'error': 'Branch accounts cannot view profile.'},
+            {'error': 'Branch, Business Head, and State Head accounts cannot view profile.'},
             status=403,
         )
 
@@ -2471,7 +2515,13 @@ def account_profile(request):
         return JsonResponse(response_data)
 
     return JsonResponse(
-        {'error': 'You cannot edit your own account details.'},
+        {
+            'error': (
+                'You cannot edit your own account details. '
+                'Another active user in the IT Software Department must submit the edit, '
+                'and a third active user in the IT Software Department must approve it.'
+            ),
+        },
         status=403,
     )
 

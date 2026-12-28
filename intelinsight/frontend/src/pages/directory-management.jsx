@@ -2,9 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getAuth, patchAuth, postAuth } from "../authApi.js";
 import {
+  canAddBranches,
+  canAddUsers,
   canApproveAccount,
   canApprovePendingEdit,
   canEditBranch,
+  canEditUser,
   canManageDirectory,
   isItSoftwareDepartment,
 } from "../directory-permissions.js";
@@ -17,6 +20,7 @@ import {
 import AssignedBranchesTable from "./assigned-branches-table.jsx";
 import AppShell from "./app-shell.jsx";
 import Pagination from "./pagination.jsx";
+import SearchableSelect from "./searchable-select.jsx";
 import "./register.css";
 import "./directory-management.css";
 
@@ -109,7 +113,8 @@ export default function DirectoryManagement({
   const [approvingEditId, setApprovingEditId] = useState(null);
   const [statusUpdatingId, setStatusUpdatingId] = useState(null);
   const editFormRef = useRef(null);
-  const canEdit = canAdd;
+  const [canManage, setCanManage] = useState(false);
+  const canEdit = canManage;
 
   const isApprovedAccount = (item) => item.isApproved ?? item.isActive;
   const getAccountStatus = (item) => item.status || "active";
@@ -130,7 +135,10 @@ export default function DirectoryManagement({
         if (active) {
           setItems(directory.items);
           setProfile(profile);
-          setCanAdd(canManageDirectory(profile));
+          setCanManage(canManageDirectory(profile));
+          setCanAdd(
+            isUsers ? canAddUsers(profile) : canAddBranches(profile),
+          );
           if (options) {
             setCatalogOptions({
               roles: options.roles || [],
@@ -467,11 +475,7 @@ export default function DirectoryManagement({
     const isApproved = isApprovedAccount(item);
     const isInactive = getAccountStatus(item) === "inactive";
     const showEdit = isUsers
-      ? canEdit &&
-      isApproved &&
-      !isInactive &&
-      !item.pendingEdit &&
-      item.id !== profile?.id
+      ? canEditUser(profile, item)
       : canEditBranch(profile, item);
     const showApproveAccount = !isApproved && canApproveAccount(profile, item);
     const showApproveEdit =
@@ -561,23 +565,30 @@ export default function DirectoryManagement({
       </label>
       <label>
         Department
-        <select
+        <SearchableSelect
           name="department"
           value={form.department}
           onChange={handleChange}
           required={["department", "super_admin"].includes(editingItem.userType)}
-        >
-          <option value="">
-            {["department", "super_admin"].includes(editingItem.userType)
+          placeholder={
+            ["department", "super_admin"].includes(editingItem.userType)
               ? "Select Department"
-              : "No department"}
-          </option>
-          {catalogOptions.departments.map((department) => (
-            <option key={department.id} value={department.id}>
-              {department.name}
-            </option>
-          ))}
-        </select>
+              : "No department"
+          }
+          searchPlaceholder="Search departments..."
+          options={[
+            {
+              value: "",
+              label: ["department", "super_admin"].includes(editingItem.userType)
+                ? "Select Department"
+                : "No department",
+            },
+            ...catalogOptions.departments.map((department) => ({
+              value: String(department.id),
+              label: department.name,
+            })),
+          ]}
+        />
       </label>
       <label>
         Office Code
@@ -599,15 +610,17 @@ export default function DirectoryManagement({
       </label>
       <label>
         Branch Access
-        <select
+        <SearchableSelect
           name="branchAccess"
           value={form.branchAccess}
           onChange={handleChange}
-        >
-          <option>No branch access</option>
-          <option>All branches</option>
-          <option>Assigned branches</option>
-        </select>
+          searchPlaceholder="Search access scope..."
+          options={[
+            { value: "No branch access", label: "No branch access" },
+            { value: "All branches", label: "All branches" },
+            { value: "Assigned branches", label: "Assigned branches" },
+          ]}
+        />
       </label>
     </>
   );
@@ -1128,18 +1141,20 @@ export default function DirectoryManagement({
               {!isUsers && (
                 <label>
                   State
-                  <select
+                  <SearchableSelect
                     name="state"
                     value={form.state}
                     onChange={handleChange}
-                  >
-                    <option value="">Select State</option>
-                    {catalogOptions.states.map((stateItem) => (
-                      <option key={stateItem.id} value={stateItem.id}>
-                        {stateItem.name}
-                      </option>
-                    ))}
-                  </select>
+                    placeholder="Select State"
+                    searchPlaceholder="Search states..."
+                    options={[
+                      { value: "", label: "Select State" },
+                      ...catalogOptions.states.map((stateItem) => ({
+                        value: String(stateItem.id),
+                        label: stateItem.name,
+                      })),
+                    ]}
+                  />
                 </label>
               )}
               {!isUsers &&
@@ -1161,26 +1176,32 @@ export default function DirectoryManagement({
                       return (
                         <label key={field.key}>
                           {field.label}
-                          <select
+                          <SearchableSelect
                             name={field.key}
                             value={form[field.key]}
                             onChange={handleChange}
-                          >
-                            <option value="">{field.emptyLabel}</option>
-                            {!hasCurrentInOptions && (
-                              <option value={currentId}>
-                                {currentName || `User #${currentId}`} (inactive)
-                              </option>
-                            )}
-                            {options.map((person) => (
-                              <option key={person.id} value={person.id}>
-                                {person.name}
-                                {person.employeeCode
-                                  ? ` (${person.employeeCode})`
-                                  : ""}
-                              </option>
-                            ))}
-                          </select>
+                            placeholder={field.emptyLabel}
+                            searchPlaceholder={`Search ${field.shortLabel}...`}
+                            options={[
+                              { value: "", label: field.emptyLabel },
+                              ...(!hasCurrentInOptions
+                                ? [
+                                    {
+                                      value: String(currentId),
+                                      label: `${currentName || `User #${currentId}`} (inactive)`,
+                                    },
+                                  ]
+                                : []),
+                              ...options.map((person) => ({
+                                value: String(person.id),
+                                label: `${person.name}${
+                                  person.employeeCode
+                                    ? ` (${person.employeeCode})`
+                                    : ""
+                                }`,
+                              })),
+                            ]}
+                          />
                           {options.length === 0 && (
                             <span className="field-hint">
                               No active approved {field.roleName} users yet.
@@ -1254,42 +1275,52 @@ export default function DirectoryManagement({
                   </label>
                   <label className="directory-filter-field">
                     Department
-                    <select
+                    <SearchableSelect
+                      compact
                       value={userFilters.department}
                       onChange={(event) =>
                         updateUserFilter("department", event.target.value)
                       }
-                    >
-                      <option value="">All Departments</option>
-                      {userDepartmentOptions.map((dept) => (
-                        <option key={dept} value={dept}>
-                          {dept}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="All Departments"
+                      searchPlaceholder="Search departments..."
+                      options={[
+                        { value: "", label: "All Departments" },
+                        ...userDepartmentOptions.map((dept) => ({
+                          value: dept,
+                          label: dept,
+                        })),
+                      ]}
+                    />
                   </label>
                   <label className="directory-filter-field">
                     Status
-                    <select
+                    <SearchableSelect
+                      compact
                       value={userFilters.status}
                       onChange={(event) =>
                         updateUserFilter("status", event.target.value)
                       }
-                    >
-                      <option value="all">All ({allOrderedItems.length})</option>
-                      <option value="active">
-                        Active ({activeTabItems.length})
-                      </option>
-                      <option value="approved">
-                        Approved ({approvedItems.length})
-                      </option>
-                      <option value="pending">
-                        Pending / Edit pending ({pendingItems.length})
-                      </option>
-                      <option value="inactive">
-                        Inactive ({inactiveItems.length})
-                      </option>
-                    </select>
+                      searchPlaceholder="Search status..."
+                      options={[
+                        { value: "all", label: `All (${allOrderedItems.length})` },
+                        {
+                          value: "active",
+                          label: `Active (${activeTabItems.length})`,
+                        },
+                        {
+                          value: "approved",
+                          label: `Approved (${approvedItems.length})`,
+                        },
+                        {
+                          value: "pending",
+                          label: `Pending / Edit pending (${pendingItems.length})`,
+                        },
+                        {
+                          value: "inactive",
+                          label: `Inactive (${inactiveItems.length})`,
+                        },
+                      ]}
+                    />
                   </label>
                   <label className="directory-filter-field">
                     Created At
@@ -1303,19 +1334,22 @@ export default function DirectoryManagement({
                   </label>
                   <label className="directory-filter-field">
                     Created By
-                    <select
+                    <SearchableSelect
+                      compact
                       value={userFilters.createdBy}
                       onChange={(event) =>
                         updateUserFilter("createdBy", event.target.value)
                       }
-                    >
-                      <option value="">All Creators</option>
-                      {userCreatedByOptions.map((creator) => (
-                        <option key={creator} value={creator}>
-                          {creator}
-                        </option>
-                      ))}
-                    </select>
+                      placeholder="All Creators"
+                      searchPlaceholder="Search creators..."
+                      options={[
+                        { value: "", label: "All Creators" },
+                        ...userCreatedByOptions.map((creator) => ({
+                          value: creator,
+                          label: creator,
+                        })),
+                      ]}
+                    />
                   </label>
                   {hasActiveFilters && (
                     <button
@@ -1379,26 +1413,33 @@ export default function DirectoryManagement({
                   </label>
                   <label className="directory-filter-field">
                     Status
-                    <select
+                    <SearchableSelect
+                      compact
                       value={branchFilters.status}
                       onChange={(event) =>
                         updateBranchFilter("status", event.target.value)
                       }
-                    >
-                      <option value="all">All ({allOrderedItems.length})</option>
-                      <option value="active">
-                        Active ({activeTabItems.length})
-                      </option>
-                      <option value="approved">
-                        Approved ({approvedItems.length})
-                      </option>
-                      <option value="pending">
-                        Pending / Edit pending ({pendingItems.length})
-                      </option>
-                      <option value="inactive">
-                        Inactive ({inactiveItems.length})
-                      </option>
-                    </select>
+                      searchPlaceholder="Search status..."
+                      options={[
+                        { value: "all", label: `All (${allOrderedItems.length})` },
+                        {
+                          value: "active",
+                          label: `Active (${activeTabItems.length})`,
+                        },
+                        {
+                          value: "approved",
+                          label: `Approved (${approvedItems.length})`,
+                        },
+                        {
+                          value: "pending",
+                          label: `Pending / Edit pending (${pendingItems.length})`,
+                        },
+                        {
+                          value: "inactive",
+                          label: `Inactive (${inactiveItems.length})`,
+                        },
+                      ]}
+                    />
                   </label>
                   {hasActiveFilters && (
                     <button

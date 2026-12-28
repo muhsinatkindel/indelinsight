@@ -9,7 +9,9 @@ import {
   focusFirstFieldError,
   validateUserRegistrationForm,
 } from "../validation.js";
+import { canAddUsers } from "../directory-permissions.js";
 import AppShell from "./app-shell.jsx";
+import SearchableSelect from "./searchable-select.jsx";
 import "./register.css";
 
 const initialForm = {
@@ -29,6 +31,7 @@ const initialForm = {
 export default function UserRegister() {
   const navigate = useNavigate();
   const [roles, setRoles] = useState([]);
+  const [roleSearch, setRoleSearch] = useState("");
   const [departments, setDepartments] = useState([]);
   const [optionsLoading, setOptionsLoading] = useState(true);
   const [optionsError, setOptionsError] = useState("");
@@ -66,15 +69,28 @@ export default function UserRegister() {
   useEffect(() => {
     let active = true;
 
-    getAuth("registration-options")
-      .then((options) => {
-        if (active) {
-          setRoles(options.roles);
-          setDepartments(options.departments);
+    Promise.all([getAuth("access"), getAuth("registration-options")])
+      .then(([access, options]) => {
+        if (!active) return;
+        if (!canAddUsers(access)) {
+          navigate("/users", { replace: true });
+          return;
         }
+        const sortedRoles = [...(options.roles || [])].sort((a, b) =>
+          String(a.name || "").localeCompare(String(b.name || ""), undefined, {
+            sensitivity: "base",
+          }),
+        );
+        setRoles(sortedRoles);
+        setDepartments(options.departments);
       })
       .catch((error) => {
-        if (active) setOptionsError(error.message);
+        if (!active) return;
+        if (error.status === 401) {
+          navigate("/login", { replace: true });
+          return;
+        }
+        setOptionsError(error.message);
       })
       .finally(() => {
         if (active) setOptionsLoading(false);
@@ -153,6 +169,7 @@ export default function UserRegister() {
       setNotice(result.message || "User account created successfully.");
       setDefaultPassword(generatedPassword);
       setForm(initialForm);
+      setRoleSearch("");
       window.requestAnimationFrame(() => {
         noticeRef.current?.scrollIntoView({
           behavior: "smooth",
@@ -327,15 +344,49 @@ export default function UserRegister() {
             <div className="form-section-title">Role &amp; Organizational Assignment</div>
 
             <div className="role-multi-select span-full">
-              <span className="role-multi-label">
-                Roles
-                {form.roles.length > 0 && (
-                  <span className="role-multi-count">
-                    {" "}
-                    ({form.roles.length} selected)
+              <div className="role-multi-header">
+                <span className="role-multi-label">
+                  Roles
+                  {form.roles.length > 0 && (
+                    <span className="role-multi-count">
+                      {" "}
+                      ({form.roles.length} selected)
+                    </span>
+                  )}
+                </span>
+                <div className="role-search-wrap">
+                  <span
+                    className="material-symbols-outlined role-search-icon"
+                    aria-hidden="true"
+                  >
+                    search
                   </span>
-                )}
-              </span>
+                  <input
+                    type="search"
+                    className="role-search-input"
+                    placeholder="Search roles..."
+                    aria-label="Search roles"
+                    value={roleSearch}
+                    onChange={(e) => setRoleSearch(e.target.value)}
+                    disabled={optionsLoading || roles.length === 0}
+                  />
+                  {roleSearch && (
+                    <button
+                      type="button"
+                      className="role-search-clear"
+                      onClick={() => setRoleSearch("")}
+                      aria-label="Clear role search"
+                    >
+                      <span
+                        className="material-symbols-outlined"
+                        aria-hidden="true"
+                      >
+                        close
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
               <div
                 ref={roleRef}
                 tabIndex={-1}
@@ -349,8 +400,21 @@ export default function UserRegister() {
                   <span className="field-hint">Loading roles...</span>
                 ) : roles.length === 0 ? (
                   <span className="field-hint">No roles available</span>
-                ) : (
-                  roles.map((role) => {
+                ) : (() => {
+                  const query = roleSearch.trim().toLowerCase();
+                  const filteredRoles = query
+                    ? roles.filter((role) =>
+                        String(role.name || "").toLowerCase().includes(query),
+                      )
+                    : roles;
+                  if (filteredRoles.length === 0) {
+                    return (
+                      <span className="field-hint">
+                        No roles match &ldquo;{roleSearch.trim()}&rdquo;
+                      </span>
+                    );
+                  }
+                  return filteredRoles.map((role) => {
                     const idStr = String(role.id);
                     const checked = form.roles.includes(idStr);
                     return (
@@ -366,8 +430,8 @@ export default function UserRegister() {
                         <span>{role.name}</span>
                       </label>
                     );
-                  })
-                )}
+                  });
+                })()}
               </div>
               {fieldErrors.role && (
                 <span className="field-error" id="user-role-error" role="alert">
@@ -378,7 +442,7 @@ export default function UserRegister() {
 
             <label>
               User Type
-              <select
+              <SearchableSelect
                 ref={userTypeRef}
                 name="userType"
                 className={fieldErrors.userType ? "input-error" : undefined}
@@ -388,14 +452,17 @@ export default function UserRegister() {
                 }
                 value={form.userType}
                 onChange={handleChange}
+                placeholder="Select User Type"
+                searchPlaceholder="Search user types..."
                 required
-              >
-                <option value="">Select User Type</option>
-                <option value="department">Department</option>
-                <option value="admin">Admin</option>
-                <option value="super_admin">Super Admin</option>
-                <option value="manager">Manager</option>
-              </select>
+                options={[
+                  { value: "", label: "Select User Type" },
+                  { value: "department", label: "Department" },
+                  { value: "admin", label: "Admin" },
+                  { value: "super_admin", label: "Super Admin" },
+                  { value: "manager", label: "Manager" },
+                ]}
+              />
               {fieldErrors.userType && (
                 <span className="field-error" id="user-type-error" role="alert">
                   {fieldErrors.userType}
@@ -406,7 +473,7 @@ export default function UserRegister() {
             {["department", "super_admin"].includes(form.userType) && (
               <label>
                 Department
-                <select
+                <SearchableSelect
                   ref={departmentRef}
                   name="department"
                   className={fieldErrors.department ? "input-error" : undefined}
@@ -416,21 +483,30 @@ export default function UserRegister() {
                   }
                   value={form.department}
                   onChange={handleChange}
-                  required
-                >
-                  <option value="">
-                    {optionsLoading
+                  placeholder={
+                    optionsLoading
                       ? "Loading departments..."
                       : departments.length
                         ? "Select Department"
-                        : "No departments available"}
-                  </option>
-                  {departments.map((department) => (
-                    <option key={department.id} value={department.id}>
-                      {department.name}
-                    </option>
-                  ))}
-                </select>
+                        : "No departments available"
+                  }
+                  searchPlaceholder="Search departments..."
+                  required
+                  options={[
+                    {
+                      value: "",
+                      label: optionsLoading
+                        ? "Loading departments..."
+                        : departments.length
+                          ? "Select Department"
+                          : "No departments available",
+                    },
+                    ...departments.map((department) => ({
+                      value: String(department.id),
+                      label: department.name,
+                    })),
+                  ]}
+                />
                 {fieldErrors.department && (
                   <span
                     className="field-error"
@@ -474,7 +550,7 @@ export default function UserRegister() {
 
             <label>
               Branch Access Scope
-              <select
+              <SearchableSelect
                 ref={branchAccessRef}
                 name="branchAccess"
                 className={fieldErrors.branchAccess ? "input-error" : undefined}
@@ -484,11 +560,13 @@ export default function UserRegister() {
                 }
                 value={form.branchAccess}
                 onChange={handleChange}
-              >
-                <option>No branch access</option>
-                <option>All branches</option>
-                <option>Assigned branches</option>
-              </select>
+                searchPlaceholder="Search access scope..."
+                options={[
+                  { value: "No branch access", label: "No branch access" },
+                  { value: "All branches", label: "All branches" },
+                  { value: "Assigned branches", label: "Assigned branches" },
+                ]}
+              />
               {fieldErrors.branchAccess && (
                 <span
                   className="field-error"

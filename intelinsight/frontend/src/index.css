@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Red+Hat+Mono:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block");
 @import "tailwindcss";
 
@@ -39,7 +39,7 @@
   --font-title: "Poppins", sans-serif;
   --font-body: "Poppins", sans-serif;
   --font-label: "Poppins", sans-serif;
-  --font-mono: "Red Hat Mono", monospace;
+  --font-mono: "Poppins", sans-serif;
 
   --text-display-lg: 36px;
   --text-display-lg--line-height: 44px;
@@ -95,7 +95,15 @@
 
 :root {
   color-scheme: light;
-  font-family: var(--font-body);
+  --app-font-family: "Poppins", sans-serif;
+  --text-auth-title: 28px;
+  --text-page-title: 20px;
+  --text-section-title: 14px;
+  --text-body: 12px;
+  --text-label: 11px;
+  --text-badge: 10px;
+  font-family: var(--app-font-family);
+  font-size: var(--text-body);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -108,14 +116,15 @@ body {
   margin: 0;
   background: var(--color-light-surface);
   color: var(--color-light-on-surface);
-  font-family: "Poppins", sans-serif;
+  font-family: var(--app-font-family);
+  font-size: var(--text-body);
 }
 
 button,
 input,
 select,
 textarea {
-  font-family: "Poppins", sans-serif;
+  font-family: var(--app-font-family);
 }
 
 #root {

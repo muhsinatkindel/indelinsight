@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getAuth, postAuth } from "../authApi.js";
+import { canManageDirectory } from "../directory-permissions.js";
 import "./auth-chrome.css";
 
 function getAccountInitials(email) {
@@ -55,9 +56,7 @@ export function AuthHeader({ showAccountMenu = false }) {
       .then((account) => {
         if (active) {
           setAccountEmail(account.email || "");
-          setCanViewProfile(
-            account.isSuperuser === true || account.userType !== "branch",
-          );
+          setCanViewProfile(canManageDirectory(account));
         }
       })
       .catch((error) => {
@@ -93,8 +92,6 @@ export function AuthHeader({ showAccountMenu = false }) {
           alt="INDEL MONEY Logo"
           className="brand-logo"
         />
-        <span className="header-brand-divider" aria-hidden="true" />
-        <span className="header-portal-badge">Corporate Portal</span>
       </div>
       {showAccountMenu && (
         <div className="account-menu" ref={accountMenuRef}>

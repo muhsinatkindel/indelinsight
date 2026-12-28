@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { getAuth } from "../authApi.js";
-import { canManageDirectory } from "../directory-permissions.js";
+import {
+  canAddBranches,
+  canAddUsers,
+  canManageDirectory,
+} from "../directory-permissions.js";
 import { AppFooter, AuthHeader } from "./auth-chrome.jsx";
 import "./dashboard.css";
 
@@ -14,30 +18,49 @@ export default function AppShell({ children }) {
   const isBranchesRoute =
     pathname.startsWith("/branches") ||
     pathname.startsWith("/register/branch");
+  const isCatalogRoute =
+    pathname.startsWith("/departments") ||
+    pathname.startsWith("/roles") ||
+    pathname.startsWith("/workstreams");
+  const isSettingsRoute = isUsersRoute || isBranchesRoute || isCatalogRoute;
 
   const [canManage, setCanManage] = useState(false);
+  const [allowAddUsers, setAllowAddUsers] = useState(false);
+  const [allowAddBranches, setAllowAddBranches] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(isSettingsRoute);
   const [openGroups, setOpenGroups] = useState({
     users: isUsersRoute,
     branches: isBranchesRoute,
   });
 
   useEffect(() => {
+    if (isSettingsRoute) {
+      setSettingsOpen(true);
+    }
     if (isUsersRoute || isBranchesRoute) {
       setOpenGroups((current) => ({
         users: current.users || isUsersRoute,
         branches: current.branches || isBranchesRoute,
       }));
     }
-  }, [isUsersRoute, isBranchesRoute]);
+  }, [isSettingsRoute, isUsersRoute, isBranchesRoute]);
 
   useEffect(() => {
     let active = true;
     getAuth("access")
       .then((profile) => {
-        if (active) setCanManage(canManageDirectory(profile));
+        if (active) {
+          setCanManage(canManageDirectory(profile));
+          setAllowAddUsers(canAddUsers(profile));
+          setAllowAddBranches(canAddBranches(profile));
+        }
       })
       .catch(() => {
-        if (active) setCanManage(false);
+        if (active) {
+          setCanManage(false);
+          setAllowAddUsers(false);
+          setAllowAddBranches(false);
+        }
       });
 
     return () => {
@@ -54,9 +77,10 @@ export default function AppShell({ children }) {
       key: "users",
       label: "Users",
       icon: "group",
+      tone: "is-sky",
       subnavId: "user-subnav",
       links: [
-        ...(canManage
+        ...(allowAddUsers
           ? [
             {
               to: "/register/user",
@@ -77,9 +101,10 @@ export default function AppShell({ children }) {
       key: "branches",
       label: "Branches",
       icon: "domain",
+      tone: "is-indigo",
       subnavId: "branch-subnav",
       links: [
-        ...(canManage
+        ...(allowAddBranches
           ? [
             {
               to: "/register/branch",
@@ -104,12 +129,13 @@ export default function AppShell({ children }) {
       <div className="sidebar-nav-group" key={group.key}>
         <button
           type="button"
-          className="sidebar-link sidebar-nav-toggle"
+          className={`sidebar-link sidebar-sublink sidebar-nav-toggle ${group.tone} ${isOpen ? "is-expanded" : ""
+            }`}
           aria-expanded={isOpen}
           aria-controls={group.subnavId}
           onClick={() => toggleGroup(group.key)}
         >
-          <span className="sidebar-icon-wrap" aria-hidden="true">
+          <span className="sidebar-subicon" aria-hidden="true">
             <span className="material-symbols-outlined">{group.icon}</span>
           </span>
           <span>{group.label}</span>
@@ -122,29 +148,20 @@ export default function AppShell({ children }) {
           </span>
         </button>
         {isOpen && (
-          <div className="sidebar-subnav" id={group.subnavId}>
+          <div className="sidebar-subnav is-nested" id={group.subnavId}>
             {group.links.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `sidebar-link sidebar-sublink ${isActive ? "active" : ""}`
+                  `sidebar-link sidebar-sublink is-leaf ${isActive ? "active" : ""
+                  }`
                 }
               >
-                {item.icon ? (
-                  <span
-                    className="material-symbols-outlined"
-                    aria-hidden="true"
-                  >
-                    {item.icon}
-                  </span>
-                ) : (
-                  <span
-                    className={`sidebar-status-dot ${item.dotClass}`}
-                    aria-hidden="true"
-                  />
-                )}
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  {item.icon}
+                </span>
                 <span>{item.label}</span>
               </NavLink>
             ))}
@@ -160,65 +177,106 @@ export default function AppShell({ children }) {
 
       <div className="dashboard-shell">
         <aside className="dashboard-sidebar" aria-label="Sidebar Navigation">
+          <div className="sidebar-glow is-top" aria-hidden="true" />
+          <div className="sidebar-glow is-bottom" aria-hidden="true" />
+
           <div className="sidebar-section">
-            <span className="sidebar-label">Overview</span>
             <nav className="sidebar-nav">
               <NavLink
                 to="/dashboard"
                 end
                 className={({ isActive }) =>
-                  `sidebar-link ${isActive ? "active" : ""}`
+                  `sidebar-link sidebar-primary-item ${isActive ? "active" : ""
+                  }`
                 }
               >
-                <span className="sidebar-icon-wrap" aria-hidden="true">
+                <span className="sidebar-icon-wrap is-dashboard" aria-hidden="true">
                   <span className="material-symbols-outlined">dashboard</span>
                 </span>
                 <span>Dashboard</span>
               </NavLink>
+
+              {canManage && (
+                <div className="sidebar-nav-group">
+                  <button
+                    type="button"
+                    className={`sidebar-link sidebar-primary-item sidebar-nav-toggle ${isSettingsRoute && !settingsOpen ? "active" : ""
+                      } ${settingsOpen ? "is-expanded" : ""}`}
+                    aria-expanded={settingsOpen}
+                    aria-controls="settings-subnav"
+                    onClick={() => setSettingsOpen((open) => !open)}
+                  >
+                    <span className="sidebar-icon-wrap is-settings" aria-hidden="true">
+                      <span className="material-symbols-outlined">
+                        settings
+                      </span>
+                    </span>
+                    <span>Settings</span>
+                    <span
+                      className={`sidebar-chevron-wrap ${settingsOpen ? "is-open" : ""
+                        }`}
+                      aria-hidden="true"
+                    >
+                      <span className="material-symbols-outlined sidebar-chevron">
+                        expand_more
+                      </span>
+                    </span>
+                  </button>
+
+                  {settingsOpen && (
+                    <div className="sidebar-subnav-drawer" id="settings-subnav">
+                      <div className="sidebar-subnav">
+                        {navGroups.map(renderGroup)}
+                        <NavLink
+                          to="/departments"
+                          className={({ isActive }) =>
+                            `sidebar-link sidebar-sublink is-violet ${isActive ? "active" : ""
+                            }`
+                          }
+                        >
+                          <span className="sidebar-subicon" aria-hidden="true">
+                            <span className="material-symbols-outlined">
+                              apartment
+                            </span>
+                          </span>
+                          <span>Departments</span>
+                        </NavLink>
+                        <NavLink
+                          to="/roles"
+                          className={({ isActive }) =>
+                            `sidebar-link sidebar-sublink is-rose ${isActive ? "active" : ""
+                            }`
+                          }
+                        >
+                          <span className="sidebar-subicon" aria-hidden="true">
+                            <span className="material-symbols-outlined">
+                              badge
+                            </span>
+                          </span>
+                          <span>Roles</span>
+                        </NavLink>
+                        <NavLink
+                          to="/workstreams"
+                          className={({ isActive }) =>
+                            `sidebar-link sidebar-sublink is-teal ${isActive ? "active" : ""
+                            }`
+                          }
+                        >
+                          <span className="sidebar-subicon" aria-hidden="true">
+                            <span className="material-symbols-outlined">
+                              account_tree
+                            </span>
+                          </span>
+                          <span>Workstreams</span>
+                        </NavLink>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </nav>
           </div>
 
-          {canManage && (
-            <div className="sidebar-section">
-              <span className="sidebar-label">Directory</span>
-              <nav className="sidebar-nav">
-                {navGroups.map(renderGroup)}
-                <NavLink
-                  to="/departments"
-                  className={({ isActive }) =>
-                    `sidebar-link ${isActive ? "active" : ""}`
-                  }
-                >
-                  <span className="sidebar-icon-wrap is-violet" aria-hidden="true">
-                    <span className="material-symbols-outlined">apartment</span>
-                  </span>
-                  <span>Departments</span>
-                </NavLink>
-                <NavLink
-                  to="/roles"
-                  className={({ isActive }) =>
-                    `sidebar-link ${isActive ? "active" : ""}`
-                  }
-                >
-                  <span className="sidebar-icon-wrap is-rose" aria-hidden="true">
-                    <span className="material-symbols-outlined">badge</span>
-                  </span>
-                  <span>Roles</span>
-                </NavLink>
-                <NavLink
-                  to="/workstreams"
-                  className={({ isActive }) =>
-                    `sidebar-link ${isActive ? "active" : ""}`
-                  }
-                >
-                  <span className="sidebar-icon-wrap is-teal" aria-hidden="true">
-                    <span className="material-symbols-outlined">account_tree</span>
-                  </span>
-                  <span>Workstreams</span>
-                </NavLink>
-              </nav>
-            </div>
-          )}
 
         </aside>
 
