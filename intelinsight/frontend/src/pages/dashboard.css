@@ -19,6 +19,7 @@
     opacity: 0;
     transform: translateY(-6px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -30,6 +31,7 @@
     opacity: 0;
     transform: translateX(-10px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -41,6 +43,7 @@
     opacity: 0;
     transform: translateX(-8px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -52,6 +55,7 @@
     opacity: 0;
     transform: scaleY(0.15);
   }
+
   to {
     opacity: 1;
     transform: scaleY(1);
@@ -63,6 +67,7 @@
     transform: translateX(-120%) skewX(-18deg);
     opacity: 0.9;
   }
+
   to {
     transform: translateX(260%) skewX(-18deg);
     opacity: 0;
@@ -74,6 +79,7 @@
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -218,7 +224,7 @@
   animation: sidebarItemIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.sidebar-nav > .sidebar-nav-group > .sidebar-primary-item {
+.sidebar-nav>.sidebar-nav-group>.sidebar-primary-item {
   animation-delay: 0.08s;
 }
 
@@ -311,12 +317,29 @@
   animation: sidebarSubItemIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.sidebar-subnav > *:nth-child(1) { animation-delay: 0.02s; }
-.sidebar-subnav > *:nth-child(2) { animation-delay: 0.05s; }
-.sidebar-subnav > *:nth-child(3) { animation-delay: 0.08s; }
-.sidebar-subnav > *:nth-child(4) { animation-delay: 0.11s; }
-.sidebar-subnav > *:nth-child(5) { animation-delay: 0.14s; }
-.sidebar-subnav > *:nth-child(6) { animation-delay: 0.17s; }
+.sidebar-subnav>*:nth-child(1) {
+  animation-delay: 0.02s;
+}
+
+.sidebar-subnav>*:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.sidebar-subnav>*:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.sidebar-subnav>*:nth-child(4) {
+  animation-delay: 0.11s;
+}
+
+.sidebar-subnav>*:nth-child(5) {
+  animation-delay: 0.14s;
+}
+
+.sidebar-subnav>*:nth-child(6) {
+  animation-delay: 0.17s;
+}
 
 .sidebar-sublink.is-expanded {
   color: #ffffff;
@@ -343,11 +366,25 @@
   transition: color 0.15s ease;
 }
 
-.sidebar-sublink.is-sky .material-symbols-outlined { color: #8ad4fc; }
-.sidebar-sublink.is-indigo .material-symbols-outlined { color: #adbbfc; }
-.sidebar-sublink.is-violet .material-symbols-outlined { color: #d0c3fd; }
-.sidebar-sublink.is-rose .material-symbols-outlined { color: #fcb0bd; }
-.sidebar-sublink.is-teal .material-symbols-outlined { color: #79e8d7; }
+.sidebar-sublink.is-sky .material-symbols-outlined {
+  color: #8ad4fc;
+}
+
+.sidebar-sublink.is-indigo .material-symbols-outlined {
+  color: #adbbfc;
+}
+
+.sidebar-sublink.is-violet .material-symbols-outlined {
+  color: #d0c3fd;
+}
+
+.sidebar-sublink.is-rose .material-symbols-outlined {
+  color: #fcb0bd;
+}
+
+.sidebar-sublink.is-teal .material-symbols-outlined {
+  color: #79e8d7;
+}
 
 .sidebar-sublink.is-leaf {
   height: 26px;
@@ -400,12 +437,10 @@
   left: 0;
   width: 45%;
   height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(245, 208, 97, 0.26) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(245, 208, 97, 0.26) 50%,
+      transparent 100%);
   pointer-events: none;
   animation: sidebarActiveSweep 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -502,6 +537,7 @@
 
 /* --- Reduced Motion --- */
 @media (prefers-reduced-motion: reduce) {
+
   .sidebar-primary-item,
   .sidebar-sublink,
   .sidebar-subnav-drawer,
