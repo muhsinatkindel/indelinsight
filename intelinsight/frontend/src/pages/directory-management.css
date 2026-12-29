@@ -1125,6 +1125,87 @@
   margin-top: 20px;
 }
 
+.assigned-branch-assign-box {
+  margin: 10px 0 12px;
+  padding: 12px;
+  border: 1px solid #d5e2f7;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.assigned-branch-assign-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.assigned-branch-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 190px;
+  flex: 1 1 200px;
+}
+
+.assigned-branch-field.is-branch {
+  flex: 2 1 260px;
+}
+
+.assigned-branch-field-label {
+  color: #334155;
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.assigned-branch-assign-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #17479e 0%, #2159bd 100%);
+  color: #ffffff;
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(23, 71, 158, 0.2);
+  transition: opacity 0.15s ease, transform 0.14s ease;
+}
+
+.assigned-branch-assign-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+.assigned-branch-assign-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.assigned-branch-assign-btn .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.assigned-branch-feedback {
+  margin: 8px 0 0;
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.assigned-branch-feedback.is-success {
+  color: #166534;
+}
+
+.assigned-branch-feedback.is-error {
+  color: #b91c1c;
+}
+
 @media (max-width: 600px) {
   .directory-heading {
     align-items: stretch;

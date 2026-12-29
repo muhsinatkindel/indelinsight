@@ -58,6 +58,11 @@ urlpatterns = [
         views.toggle_user_status,
         name='user-status',
     ),
+    path(
+        'users/<int:user_id>/assign-branch/',
+        views.assign_branch_to_user,
+        name='assign-branch-to-user',
+    ),
     path('users/<int:user_id>/', views.edit_user, name='edit-user'),
     path('branches/', views.list_branches, name='branches'),
     path(

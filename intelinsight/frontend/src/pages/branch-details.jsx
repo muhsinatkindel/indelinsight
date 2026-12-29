@@ -12,6 +12,7 @@ import {
   canApprovePendingEdit,
   canEditBranch,
   canManageDirectory,
+  isItSoftwareDepartment,
 } from "../directory-permissions.js";
 import AppShell from "./app-shell.jsx";
 import SearchableSelect from "./searchable-select.jsx";
@@ -246,7 +247,7 @@ export default function BranchDetails() {
     canApprovePendingEdit(profile, branch.pendingEdit, branch);
   const showStatusToggle =
     branch &&
-    canManage &&
+    isItSoftwareDepartment(profile) &&
     isApproved &&
     branch.id !== profile?.id &&
     !branch.pendingEdit;

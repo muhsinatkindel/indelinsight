@@ -53,6 +53,33 @@ DASHBOARD_ONLY_ROLE_NAMES = {
     'sh',
 }
 
+ASSIGNED_BRANCH_FIELD_KEYS = {
+    'areaManager',
+    'seniorRegionalManager',
+    'regionalManager',
+    'stateHead',
+    'businessHead',
+    'operationsHead',
+    'stateOperationManager',
+}
+
+ASSIGNED_BRANCH_ROLE_NAMES = {
+    'area manager',
+    'am',
+    'senior regional manager',
+    'srm',
+    'regional manager',
+    'rm',
+    'state head',
+    'sh',
+    'business head',
+    'bh',
+    'operations head',
+    'opsh',
+    'state operation manager',
+    'stops',
+}
+
 
 def _is_dashboard_only_role(user):
     if not user or not user.is_authenticated or not user.is_active:
@@ -846,7 +873,29 @@ def toggle_workstream_status(request, workstream_id):
 def _assigned_branches_for_users(user_ids):
     if not user_ids:
         return {}
-    user_id_set = set(user_ids)
+    assigned = {user_id: [] for user_id in user_ids}
+    profiles = (
+        UserProfile.objects
+        .select_related('role')
+        .prefetch_related('roles')
+        .filter(user_id__in=user_ids)
+    )
+    eligible_user_ids = {
+        profile.user_id
+        for profile in profiles
+        if any(
+            role.name.strip().lower() in ASSIGNED_BRANCH_ROLE_NAMES
+            for role in _active_user_roles(profile)
+        )
+    }
+    if not eligible_user_ids:
+        return assigned
+
+    allowed_fields = [
+        field
+        for field in BRANCH_MAPPING_FIELDS
+        if field[0] in ASSIGNED_BRANCH_FIELD_KEYS
+    ]
     mapping_filter = Q()
     for (
         _payload_key,
@@ -854,14 +903,13 @@ def _assigned_branches_for_users(user_ids):
         _role_name,
         _label,
         _short,
-    ) in BRANCH_MAPPING_FIELDS:
-        mapping_filter |= Q(**{f'{model_attr}_id__in': user_id_set})
+    ) in allowed_fields:
+        mapping_filter |= Q(**{f'{model_attr}_id__in': eligible_user_ids})
 
     branches = BranchProfile.objects.filter(
         mapping_filter,
     ).select_related('user').order_by('name')
 
-    assigned = {user_id: [] for user_id in user_ids}
     for branch in branches:
         roles_by_user = {}
         for (
@@ -870,9 +918,9 @@ def _assigned_branches_for_users(user_ids):
             role_name,
             _label,
             short_label,
-        ) in BRANCH_MAPPING_FIELDS:
+        ) in allowed_fields:
             mapped_id = getattr(branch, f'{model_attr}_id', None)
-            if mapped_id in user_id_set:
+            if mapped_id in eligible_user_ids:
                 roles_by_user.setdefault(mapped_id, []).append({
                     'code': short_label,
                     'role': role_name,
@@ -887,6 +935,138 @@ def _assigned_branches_for_users(user_ids):
                 'roles': roles,
             })
     return assigned
+
+
+def _eligible_branch_assignment_fields(profile):
+    role_names = {
+        role.name.strip().lower()
+        for role in _active_user_roles(profile)
+    }
+    eligible = []
+    for field in BRANCH_MAPPING_FIELDS:
+        payload_key, _model_attr, role_name, _label, short_label = field
+        if payload_key not in ASSIGNED_BRANCH_FIELD_KEYS:
+            continue
+        if (
+            role_name.strip().lower() in role_names
+            or short_label.strip().lower() in role_names
+        ):
+            eligible.append(field)
+    return eligible
+
+
+@require_POST
+def assign_branch_to_user(request, user_id):
+    access_error = _it_software_write_access_error(request, 'assign branches')
+    if access_error:
+        return access_error
+
+    user = get_object_or_404(User, pk=user_id)
+    if user.pk == request.user.pk:
+        return JsonResponse(
+            {'error': 'You cannot assign branches to your own account.'},
+            status=403,
+        )
+    profile = get_object_or_404(
+        UserProfile.objects.select_related('role').prefetch_related('roles'),
+        user=user,
+    )
+    eligible_fields = _eligible_branch_assignment_fields(profile)
+    if not eligible_fields:
+        return JsonResponse(
+            {
+                'error': (
+                    'Branches can only be assigned to AM, SRM, RM, SH, BH, '
+                    'OPSH, and STOPS users.'
+                ),
+            },
+            status=400,
+        )
+
+    data = _json_data(request)
+    if data is None:
+        return JsonResponse(
+            {'error': 'Request body must be valid JSON.'},
+            status=400,
+        )
+
+    raw_branch_id = data.get('branchId')
+    try:
+        branch_id = int(raw_branch_id)
+    except (TypeError, ValueError):
+        return JsonResponse(
+            {'error': 'Select a valid branch.'},
+            status=400,
+        )
+
+    raw_role_key = data.get('roleKey')
+    selected_field = None
+    if isinstance(raw_role_key, str) and raw_role_key.strip():
+        requested_key = raw_role_key.strip()
+        for field in eligible_fields:
+            if field[0] == requested_key:
+                selected_field = field
+                break
+        if selected_field is None:
+            return JsonResponse(
+                {'error': 'Select a valid designation for this user.'},
+                status=400,
+            )
+    elif len(eligible_fields) == 1:
+        selected_field = eligible_fields[0]
+    else:
+        return JsonResponse(
+            {'error': 'Select which designation to assign this branch under.'},
+            status=400,
+        )
+
+    branch = (
+        BranchProfile.objects
+        .select_related('user')
+        .filter(user_id=branch_id, user__user_type='branch')
+        .first()
+    )
+    if branch is None:
+        return JsonResponse({'error': 'Branch not found.'}, status=404)
+    if branch.user.status != 'active':
+        return JsonResponse(
+            {'error': 'Activate this branch before assigning it.'},
+            status=409,
+        )
+
+    _payload_key, model_attr, _role_name, label, _short_label = selected_field
+    current_assignee_id = getattr(branch, f'{model_attr}_id')
+    if current_assignee_id == user.pk:
+        return JsonResponse({
+            'message': f'{branch.name} is already assigned as {label}.',
+            'assignedBranches': _assigned_branches_for_users([user.pk]).get(
+                user.pk,
+                [],
+            ),
+        })
+    if current_assignee_id is not None:
+        current_assignee = getattr(branch, model_attr, None)
+        assignee_name = _user_display_name(current_assignee) or 'another user'
+        return JsonResponse(
+            {
+                'error': (
+                    f'{branch.name} is already assigned to {assignee_name} '
+                    f'as {label}.'
+                ),
+            },
+            status=409,
+        )
+
+    setattr(branch, model_attr, user)
+    branch.save(update_fields=[model_attr])
+
+    return JsonResponse({
+        'message': f'{branch.name} assigned as {label}.',
+        'assignedBranches': _assigned_branches_for_users([user.pk]).get(
+            user.pk,
+            [],
+        ),
+    })
 
 
 @require_GET
@@ -1415,7 +1595,7 @@ def _toggle_account_status(request, user, label):
 
 @require_http_methods(['PATCH'])
 def toggle_user_status(request, user_id):
-    access_error = _directory_write_access_error(request, 'update user status')
+    access_error = _it_software_write_access_error(request, 'update user status')
     if access_error:
         return access_error
 
@@ -1431,7 +1611,7 @@ def toggle_user_status(request, user_id):
 
 @require_http_methods(['PATCH'])
 def toggle_branch_status(request, branch_id):
-    access_error = _directory_write_access_error(request, 'update branch status')
+    access_error = _it_software_write_access_error(request, 'update branch status')
     if access_error:
         return access_error
 
@@ -1516,6 +1696,10 @@ def edit_user(request, user_id):
     length_error = _field_length_error(fields, USER_FIELD_LIMITS)
     if length_error:
         return length_error
+
+    office_code_error = _validate_office_code(fields['officeCode'])
+    if office_code_error:
+        return _validation_error_response({'officeCode': office_code_error})
 
     roles, role_error = _parse_active_roles(data)
     if role_error:
@@ -1875,7 +2059,19 @@ BRANCH_FIELD_LIMITS = {
 PERSON_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z\s.'-]*$")
 BRANCH_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\s.'&()-]*$")
 CODE_RE = re.compile(r"^[A-Za-z0-9/_-]+$")
+DIGITS_ONLY_RE = re.compile(r"^[0-9]+$")
 PHONE_CHARS_RE = re.compile(r"^\+?[0-9\s-]+$")
+
+
+def _validate_office_code(raw):
+    value = (raw or '').strip()
+    if not value:
+        return 'Office code is required.'
+    if len(value) > USER_FIELD_LIMITS['officeCode']:
+        return f"Office code cannot exceed {USER_FIELD_LIMITS['officeCode']} characters."
+    if not DIGITS_ONLY_RE.match(value):
+        return 'Office code must contain numbers only.'
+    return ''
 
 
 def _validation_error_response(field_errors, status=400):
@@ -1941,7 +2137,7 @@ def _validate_user_registration_fields(fields):
     if employee_code_error:
         errors['employeeCode'] = employee_code_error
 
-    office_code_error = _validate_code(fields['officeCode'], 'Office code', min_len=2, max_len=USER_FIELD_LIMITS['officeCode'])
+    office_code_error = _validate_office_code(fields['officeCode'])
     if office_code_error:
         errors['officeCode'] = office_code_error
 

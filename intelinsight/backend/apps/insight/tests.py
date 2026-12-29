@@ -1179,6 +1179,243 @@ class SharedAuthApiTests(TestCase):
         self.assertEqual(self.patch_json(f'/api/roles/{role.pk}/status/', {'status': 'inactive'}).status_code, 403)
         self.assertEqual(self.patch_json(f'/api/workstreams/{workstream.pk}/status/', {'status': 'inactive'}).status_code, 403)
 
+    def test_only_it_software_can_assign_branches_to_eligible_roles(self):
+        am_role = self.get_role('Area Manager')
+        emp_role = self.get_role('Employee')
+        it_dept = self.get_department('IT Software Department')
+        ops_dept = self.get_department('Operations')
+
+        am_user = User.objects.create_user(
+            email='am-assign@indelmoney.com',
+            password='A-strong-example-password-112',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=am_user,
+            name='AM User',
+            role=am_role,
+            department=ops_dept,
+            office_code='1001',
+            employee_code='EMP-AM1',
+            address='Regional office',
+            phone_number='5551110001',
+        )
+        emp_user = User.objects.create_user(
+            email='emp-no-assign@indelmoney.com',
+            password='A-strong-example-password-113',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=emp_user,
+            name='Plain Employee',
+            role=emp_role,
+            department=ops_dept,
+            office_code='1002',
+            employee_code='EMP-PL1',
+            address='Branch office',
+            phone_number='5551110002',
+        )
+        it_user = User.objects.create_user(
+            email='it-assigner@indelmoney.com',
+            password='A-strong-example-password-114',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=it_user,
+            name='IT Assigner',
+            role=emp_role,
+            department=it_dept,
+            office_code='1003',
+            employee_code='EMP-IT1',
+            address='IT office',
+            phone_number='5551110003',
+        )
+        branch_user = User.objects.create_user(
+            email='branch-assign@indelmoney.com',
+            password='A-strong-example-password-115',
+            user_type='branch',
+        )
+        BranchProfile.objects.create(
+            user=branch_user,
+            name='Kochi Branch',
+            role='Branch',
+            branch_code='BR-101',
+            address='MG Road Kochi',
+            phone_number='5551110004',
+        )
+
+        # Non-IT staff (including AM themselves) cannot assign branches.
+        self.client.force_login(am_user)
+        self.assertEqual(
+            self.post_json(f'/api/users/{am_user.pk}/assign-branch/', {
+                'branchId': branch_user.pk,
+                'roleKey': 'areaManager',
+            }).status_code,
+            403,
+        )
+
+        # Even IT Software staff cannot assign branches to themselves.
+        it_am_user = User.objects.create_user(
+            email='it-am-self@indelmoney.com',
+            password='A-strong-example-password-116',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=it_am_user,
+            name='IT Area Manager',
+            role=am_role,
+            department=it_dept,
+            office_code='1004',
+            employee_code='EMP-ITAM1',
+            address='IT office',
+            phone_number='5551110005',
+        )
+        self.client.force_login(it_am_user)
+        self.assertEqual(
+            self.post_json(f'/api/users/{it_am_user.pk}/assign-branch/', {
+                'branchId': branch_user.pk,
+                'roleKey': 'areaManager',
+            }).status_code,
+            403,
+        )
+
+        # IT Software cannot assign branches to ineligible roles.
+        self.client.force_login(it_user)
+        self.assertEqual(
+            self.post_json(f'/api/users/{emp_user.pk}/assign-branch/', {
+                'branchId': branch_user.pk,
+            }).status_code,
+            400,
+        )
+
+        # IT Software can assign branch to AM user.
+        res = self.post_json(f'/api/users/{am_user.pk}/assign-branch/', {
+            'branchId': branch_user.pk,
+            'roleKey': 'areaManager',
+        })
+        self.assertEqual(res.status_code, 200)
+        assigned = res.json()['assignedBranches']
+        self.assertEqual(len(assigned), 1)
+        self.assertEqual(assigned[0]['id'], branch_user.pk)
+
+        # A second AM cannot be assigned the same branch (already under am_user).
+        second_am = User.objects.create_user(
+            email='am-second@indelmoney.com',
+            password='A-strong-example-password-117',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=second_am,
+            name='Second AM',
+            role=am_role,
+            department=ops_dept,
+            office_code='1005',
+            employee_code='EMP-AM2',
+            address='Regional office',
+            phone_number='5551110006',
+        )
+        conflict_res = self.post_json(f'/api/users/{second_am.pk}/assign-branch/', {
+            'branchId': branch_user.pk,
+            'roleKey': 'areaManager',
+        })
+        self.assertEqual(conflict_res.status_code, 409)
+        branch_user.branch_profile.refresh_from_db()
+        self.assertEqual(branch_user.branch_profile.area_manager_id, am_user.pk)
+
+    def test_only_it_software_can_toggle_user_and_branch_status(self):
+        ops_dept = self.get_department('Operations')
+        it_dept = self.get_department('IT Software Department')
+        emp_role = self.get_role('Employee')
+
+        ops_user = User.objects.create_user(
+            email='ops-toggle@indelmoney.com',
+            password='A-strong-example-password-118',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=ops_user,
+            name='Ops Toggle User',
+            role=emp_role,
+            department=ops_dept,
+            office_code='2001',
+            employee_code='EMP-TOG1',
+            address='Ops office',
+            phone_number='5552220001',
+        )
+        target_user = User.objects.create_user(
+            email='target-toggle@indelmoney.com',
+            password='A-strong-example-password-119',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=target_user,
+            name='Target User',
+            role=emp_role,
+            department=ops_dept,
+            office_code='2002',
+            employee_code='EMP-TOG2',
+            address='Ops office',
+            phone_number='5552220002',
+        )
+        branch_user = User.objects.create_user(
+            email='branch-toggle@indelmoney.com',
+            password='A-strong-example-password-120',
+            user_type='branch',
+        )
+        BranchProfile.objects.create(
+            user=branch_user,
+            name='Toggle Branch',
+            role='Branch',
+            branch_code='BR-202',
+            address='Main Road',
+            phone_number='5552220003',
+        )
+        it_user = User.objects.create_user(
+            email='it-toggle@indelmoney.com',
+            password='A-strong-example-password-121',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=it_user,
+            name='IT Toggle User',
+            role=emp_role,
+            department=it_dept,
+            office_code='2003',
+            employee_code='EMP-TOG3',
+            address='IT office',
+            phone_number='5552220004',
+        )
+
+        # Non-IT staff cannot restrict or activate users or branches.
+        self.client.force_login(ops_user)
+        self.assertEqual(
+            self.patch_json(f'/api/users/{target_user.pk}/status/', {'status': 'inactive'}).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.patch_json(f'/api/branches/{branch_user.pk}/status/', {'status': 'inactive'}).status_code,
+            403,
+        )
+
+        # IT Software staff can restrict and reactivate users and branches.
+        self.client.force_login(it_user)
+        self.assertEqual(
+            self.patch_json(f'/api/users/{target_user.pk}/status/', {'status': 'inactive'}).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.patch_json(f'/api/branches/{branch_user.pk}/status/', {'status': 'inactive'}).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.patch_json(f'/api/users/{target_user.pk}/status/', {'status': 'active'}).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.patch_json(f'/api/branches/{branch_user.pk}/status/', {'status': 'active'}).status_code,
+            200,
+        )
+
     def test_user_can_view_and_update_their_profile(self):
         user = User.objects.create_user(
             email='profile-user@example.com',

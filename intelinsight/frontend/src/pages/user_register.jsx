@@ -529,7 +529,9 @@ export default function UserRegister() {
                 aria-describedby={
                   fieldErrors.officeCode ? "user-office-code-error" : undefined
                 }
-                placeholder="e.g., KL-EKM-01"
+                placeholder="e.g., 1001"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 value={form.officeCode}
                 onChange={handleChange}
                 maxLength={50}

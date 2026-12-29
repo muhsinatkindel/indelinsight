@@ -4,9 +4,24 @@ import { postAuth } from "../authApi.js";
 import "./login.css";
 
 const SHOWCASE_SLIDES = [
-  { src: "/images/login.png", alt: "INDEL Insight workspace" },
-  { src: "/images/gold.gif", alt: "Gold loan showcase" },
-  { src: "/images/3.png", alt: "INDEL Insight overview" },
+  {
+    src: "/images/login.png",
+    alt: "INDEL Insight workspace",
+    label: "Workspace",
+    icon: "dashboard",
+  },
+  {
+    src: "/images/gold.gif",
+    alt: "Gold loan showcase",
+    label: "Gold Loan",
+    icon: "monetization_on",
+  },
+  {
+    src: "/images/3.png",
+    alt: "INDEL Insight overview",
+    label: "Overview",
+    icon: "analytics",
+  },
 ];
 
 export default function Login() {
@@ -183,22 +198,33 @@ export default function Login() {
             preserveAspectRatio="none"
             focusable="false"
           >
+            <defs>
+              <linearGradient id="loginCurveRibbon" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="rgba(96, 165, 250, 0.42)" />
+                <stop offset="50%" stopColor="rgba(56, 189, 248, 0.28)" />
+                <stop offset="100%" stopColor="rgba(223, 177, 62, 0.34)" />
+              </linearGradient>
+            </defs>
             <path
               d="M0,0 L120,0 C-18,190 -18,510 120,700 L0,700 Z"
               fill="#ffffff"
             />
             <path
-              d="M120,0 C-18,190 -18,510 120,700 L156,700 C18,510 18,190 156,0 Z"
-              fill="rgba(110, 146, 208, 0.38)"
+              d="M120,0 C-18,190 -18,510 120,700 L158,700 C20,510 20,190 158,0 Z"
+              fill="url(#loginCurveRibbon)"
             />
           </svg>
 
+          <div className="login-ref-aurora is-one" aria-hidden="true" />
+          <div className="login-ref-aurora is-two" aria-hidden="true" />
+          <div className="login-ref-ring" aria-hidden="true" />
+
           <div className="login-ref-visual-inner">
             <div className="login-ref-showcase">
-              <span className="login-ref-float-icon is-left">
+              <span className="login-ref-float-icon is-left" aria-hidden="true">
                 <span className="material-symbols-outlined">trending_up</span>
               </span>
-              <span className="login-ref-float-icon is-right">
+              <span className="login-ref-float-icon is-right" aria-hidden="true">
                 <span className="material-symbols-outlined">balance</span>
               </span>
 
@@ -212,8 +238,9 @@ export default function Login() {
                     key={slide.src}
                     src={slide.src}
                     alt={slide.alt}
-                    className={`login-ref-photo login-ref-carousel-slide ${index === activeSlide ? "is-active" : ""
-                      }`}
+                    className={`login-ref-photo login-ref-carousel-slide ${
+                      index === activeSlide ? "is-active" : ""
+                    }`}
                   />
                 ))}
                 <div
@@ -228,23 +255,42 @@ export default function Login() {
                       role="tab"
                       aria-selected={index === activeSlide}
                       aria-label={`Show slide ${index + 1}`}
-                      className={`login-ref-carousel-dot ${index === activeSlide ? "is-active" : ""
-                        }`}
+                      className={`login-ref-carousel-dot ${
+                        index === activeSlide ? "is-active" : ""
+                      }`}
                       onClick={() => setActiveSlide(index)}
                     />
                   ))}
                 </div>
                 <span
                   key={`${activeSlide}-${carouselPaused ? "paused" : "play"}`}
-                  className={`login-ref-carousel-progress ${carouselPaused ? "is-paused" : ""
-                    }`}
+                  className={`login-ref-carousel-progress ${
+                    carouselPaused ? "is-paused" : ""
+                  }`}
                   aria-hidden="true"
                 />
               </div>
-
             </div>
 
-
+            <div className="login-ref-slide-pills" role="tablist" aria-label="Showcase sections">
+              {SHOWCASE_SLIDES.map((slide, index) => (
+                <button
+                  key={slide.src}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === activeSlide}
+                  className={`login-ref-slide-pill ${
+                    index === activeSlide ? "is-active" : ""
+                  }`}
+                  onClick={() => setActiveSlide(index)}
+                >
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    {slide.icon}
+                  </span>
+                  <span>{slide.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </aside>
       </div>

@@ -32,6 +32,25 @@
   }
 }
 
+@keyframes loginAuroraDrift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(22px, -18px) scale(1.1);
+  }
+}
+
+@keyframes loginRingSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
 @keyframes loginBadgeGlow {
   0%,
   100% {
@@ -137,8 +156,9 @@
   justify-content: center;
   padding: 40px 44px 34px 52px;
   background:
-    radial-gradient(520px circle at 6% 8%, rgba(23, 71, 158, 0.045) 0%, transparent 62%),
-    radial-gradient(460px circle at 18% 94%, rgba(56, 189, 248, 0.05) 0%, transparent 62%),
+    radial-gradient(560px circle at 4% 6%, rgba(23, 71, 158, 0.055) 0%, transparent 62%),
+    radial-gradient(480px circle at 22% 96%, rgba(56, 189, 248, 0.065) 0%, transparent 60%),
+    radial-gradient(360px circle at 82% 84%, rgba(223, 177, 62, 0.05) 0%, transparent 64%),
     #ffffff;
   box-sizing: border-box;
 }
@@ -154,14 +174,15 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 28px;
+  margin-bottom: 30px;
   animation: loginRefFade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
 }
 
 .login-ref-logo {
   display: block;
-  width: 92px;
+  width: 96px;
   height: auto;
+  filter: drop-shadow(0 2px 6px rgba(11, 36, 89, 0.06));
 }
 
 .login-ref-portal-pill {
@@ -180,12 +201,12 @@
 }
 
 .login-ref-title-accent {
-  width: 38px;
-  height: 3.5px;
+  width: 44px;
+  height: 4px;
   margin-bottom: 12px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #17479e 0%, #2563eb 65%, #38bdf8 100%);
-  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.28);
+  background: linear-gradient(90deg, #0b2459 0%, #17479e 48%, #38bdf8 82%, #dfb13e 100%);
+  box-shadow: 0 2px 12px rgba(37, 99, 235, 0.3);
   animation: loginRefFade 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
@@ -233,10 +254,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 12px;
+  padding: 10px 13px;
   border: 1px solid #fecaca;
   border-left: 3.5px solid #dc2626;
-  border-radius: 9px;
+  border-radius: 10px;
   background: #fef2f2;
   color: #991b1b;
   font-size: var(--text-body);
@@ -276,27 +297,29 @@
   position: absolute;
   left: 13px;
   font-size: 18px;
-  color: #475569;
+  color: #64748b;
   pointer-events: none;
-  transition: color 0.15s ease;
+  transition: color 0.18s ease, transform 0.18s ease;
 }
 
 .login-ref-input-wrap:focus-within .login-ref-field-icon {
   color: #17479e;
+  transform: scale(1.06);
 }
 
 .login-ref-input-wrap input {
   width: 100%;
-  height: 43px;
-  padding: 8px 40px;
-  border: 1.5px solid #cfd8e8;
-  border-radius: 9px;
-  background: #ffffff;
+  height: 44px;
+  padding: 8px 42px;
+  border: 1.5px solid #d5dfef;
+  border-radius: 11px;
+  background: #f9fbff;
   color: #0f172a;
   font: inherit;
   font-size: var(--text-body);
   box-sizing: border-box;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 2px 6px rgba(11, 36, 89, 0.03);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
 .login-ref-input-wrap input::placeholder {
@@ -304,13 +327,15 @@
 }
 
 .login-ref-input-wrap input:hover {
-  border-color: #9fb0ce;
+  border-color: #9fb4d8;
+  background: #ffffff;
 }
 
 .login-ref-input-wrap input:focus {
   border-color: #17479e;
+  background: #ffffff;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(23, 71, 158, 0.13);
+  box-shadow: 0 0 0 3.5px rgba(23, 71, 158, 0.13), 0 4px 12px rgba(23, 71, 158, 0.08);
 }
 
 .login-ref-toggle {
@@ -322,7 +347,7 @@
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: #475569;
   cursor: pointer;
@@ -388,19 +413,19 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  height: 44px;
+  height: 46px;
   margin-top: 6px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(90deg, #1b4db2 0%, #123e96 100%);
+  background: linear-gradient(100deg, #0b2459 0%, #17479e 52%, #1d5bd0 100%);
   color: #ffffff;
   font: inherit;
   font-size: var(--text-body);
   font-weight: 600;
-  letter-spacing: 0.15px;
+  letter-spacing: 0.2px;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(18, 62, 150, 0.28);
-  transition: transform 0.15s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  box-shadow: 0 10px 26px rgba(18, 62, 150, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.18s ease;
 }
 
 .login-ref-submit::before {
@@ -413,7 +438,7 @@
   background: linear-gradient(
     120deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.32) 50%,
     transparent 100%
   );
   transform: skewX(-20deg);
@@ -426,9 +451,9 @@
 }
 
 .login-ref-submit:hover:not(:disabled) {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-  box-shadow: 0 12px 26px rgba(18, 62, 150, 0.34);
+  filter: brightness(1.07);
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(18, 62, 150, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .login-ref-submit:active:not(:disabled) {
@@ -469,8 +494,8 @@
   gap: 7px;
   margin-top: 34px;
   padding-top: 16px;
-  border-top: 1px solid #e6ebf5;
-  color: #475569;
+  border-top: 1px solid #e6ecf5;
+  color: #64748b;
   font-size: var(--text-label);
   font-weight: 400;
   animation: loginRefFade 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.38s both;
@@ -490,13 +515,52 @@
   justify-content: center;
   padding: 36px 36px 36px 104px;
   background:
-    radial-gradient(420px circle at 76% 18%, rgba(56, 189, 248, 0.18) 0%, transparent 65%),
-    radial-gradient(380px circle at 84% 86%, rgba(223, 177, 62, 0.14) 0%, transparent 62%),
-    radial-gradient(rgba(191, 219, 254, 0.1) 1px, transparent 1px),
+    radial-gradient(460px circle at 76% 18%, rgba(56, 189, 248, 0.22) 0%, transparent 65%),
+    radial-gradient(420px circle at 84% 86%, rgba(223, 177, 62, 0.16) 0%, transparent 62%),
+    radial-gradient(rgba(191, 219, 254, 0.11) 1px, transparent 1px),
     linear-gradient(155deg, #061c4e 0%, #041645 55%, #02113a 100%);
-  background-size: auto, auto, 28px 28px, auto;
+  background-size: auto, auto, 26px 26px, auto;
   overflow: hidden;
   box-sizing: border-box;
+}
+
+.login-ref-aurora {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(42px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.login-ref-aurora.is-one {
+  top: -60px;
+  right: -40px;
+  width: 280px;
+  height: 280px;
+  background: rgba(56, 189, 248, 0.24);
+  animation: loginAuroraDrift 10s ease-in-out infinite;
+}
+
+.login-ref-aurora.is-two {
+  bottom: -70px;
+  left: 18%;
+  width: 250px;
+  height: 250px;
+  background: rgba(223, 177, 62, 0.17);
+  animation: loginAuroraDrift 12s ease-in-out reverse infinite;
+}
+
+.login-ref-ring {
+  position: absolute;
+  left: 56%;
+  top: 50%;
+  width: 500px;
+  height: 500px;
+  border-radius: 50%;
+  border: 1px dashed rgba(147, 197, 253, 0.16);
+  pointer-events: none;
+  z-index: 0;
+  animation: loginRingSpin 46s linear infinite;
 }
 
 .login-ref-curve {
@@ -514,11 +578,11 @@
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 380px;
+  max-width: 392px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 28px;
+  gap: 20px;
 }
 
 .login-ref-showcase {
@@ -531,14 +595,15 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1.18 / 1;
-  border-radius: 18px;
+  border-radius: 22px;
   overflow: hidden;
   background: #061c2e;
-  border: 1.5px solid rgba(196, 220, 255, 0.42);
+  border: 1.5px solid rgba(206, 226, 255, 0.46);
   box-shadow:
-    0 28px 64px rgba(1, 8, 28, 0.58),
-    0 0 0 6px rgba(255, 255, 255, 0.045),
-    0 0 42px rgba(56, 189, 248, 0.18);
+    0 32px 72px rgba(1, 8, 28, 0.62),
+    0 0 0 7px rgba(255, 255, 255, 0.055),
+    0 0 0 1px rgba(255, 255, 255, 0.12) inset,
+    0 0 48px rgba(56, 189, 248, 0.22);
 }
 
 .login-ref-photo {
@@ -555,8 +620,8 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  transform: scale(1.03);
-  transition: opacity 0.45s ease, transform 0.45s ease;
+  transform: scale(1.035);
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .login-ref-carousel-slide.is-active {
@@ -566,15 +631,16 @@
 
 .login-ref-carousel-dots {
   position: absolute;
-  top: 10px;
+  top: 12px;
   right: 12px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 8px;
+  padding: 5px 9px;
   border-radius: 999px;
-  background: rgba(6, 24, 62, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(6, 24, 62, 0.62);
   backdrop-filter: blur(8px);
 }
 
@@ -590,8 +656,8 @@
 }
 
 .login-ref-carousel-dot.is-active {
-  width: 18px;
-  background: #7dd3fc;
+  width: 20px;
+  background: linear-gradient(90deg, #7dd3fc 0%, #f5c84c 100%);
 }
 
 .login-ref-carousel-progress {
@@ -600,8 +666,8 @@
   right: 0;
   bottom: 0;
   z-index: 3;
-  height: 3px;
-  background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 60%, #dfb13e 100%);
+  height: 3.5px;
+  background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 58%, #f5c84c 100%);
   transform-origin: left center;
   animation: loginSlideProgress 2s linear forwards;
   pointer-events: none;
@@ -618,14 +684,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  border: 1px solid rgba(176, 204, 255, 0.34);
-  background: rgba(8, 30, 82, 0.72);
-  backdrop-filter: blur(10px);
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  border: 1px solid rgba(186, 214, 255, 0.38);
+  background: linear-gradient(135deg, rgba(16, 46, 114, 0.85) 0%, rgba(8, 26, 72, 0.82) 100%);
+  backdrop-filter: blur(12px);
   color: #e6effc;
-  box-shadow: 0 10px 22px rgba(1, 8, 28, 0.38);
+  box-shadow: 0 12px 26px rgba(1, 8, 28, 0.44), 0 0 20px rgba(56, 189, 248, 0.16);
 }
 
 .login-ref-float-icon .material-symbols-outlined {
@@ -633,18 +699,71 @@
 }
 
 .login-ref-float-icon.is-left {
-  left: -20px;
-  top: 44%;
+  left: -22px;
+  top: 42%;
+  color: #7dd3fc;
   animation: loginFloatSlow 4.2s ease-in-out infinite;
 }
 
 .login-ref-float-icon.is-right {
-  right: -18px;
-  top: 32%;
+  right: -20px;
+  top: 28%;
+  color: #f5d061;
   animation: loginFloatSlow 4.8s ease-in-out 1.1s infinite;
 }
 
-/* Overlapping Workspace Pill */
+/* Clickable Slide Switcher Pills */
+.login-ref-slide-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  animation: loginRefFade 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+
+.login-ref-slide-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid rgba(148, 184, 240, 0.24);
+  border-radius: 999px;
+  background: rgba(12, 36, 92, 0.52);
+  color: rgba(219, 234, 254, 0.84);
+  font-family: var(--app-font-family);
+  font-size: var(--text-badge);
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.login-ref-slide-pill .material-symbols-outlined {
+  font-size: 14px;
+  color: #93c5fd;
+  transition: color 0.18s ease;
+}
+
+.login-ref-slide-pill:hover {
+  transform: translateY(-2px);
+  border-color: rgba(125, 211, 252, 0.5);
+  background: rgba(24, 66, 152, 0.72);
+  color: #ffffff;
+}
+
+.login-ref-slide-pill.is-active {
+  border-color: rgba(125, 211, 252, 0.68);
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.56) 0%, rgba(14, 165, 233, 0.38) 100%);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.22);
+}
+
+.login-ref-slide-pill.is-active .material-symbols-outlined {
+  color: #f5d061;
+}
+
+/* Legacy Badge & Chips (kept for compatibility) */
 .login-ref-workspace-badge {
   position: absolute;
   z-index: 5;
@@ -689,7 +808,6 @@
   line-height: 1.25;
 }
 
-/* Feature Pills */
 .login-ref-chips {
   display: flex;
   flex-direction: column;
@@ -774,9 +892,12 @@
   .login-ref-help,
   .login-ref-footer,
   .login-ref-curve,
+  .login-ref-aurora,
+  .login-ref-ring,
   .login-ref-showcase,
   .login-ref-float-icon.is-left,
   .login-ref-float-icon.is-right,
+  .login-ref-slide-pills,
   .login-ref-workspace-badge,
   .login-ref-chips,
   .login-ref-carousel-progress {

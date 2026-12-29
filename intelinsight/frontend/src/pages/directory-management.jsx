@@ -16,6 +16,8 @@ import {
   BRANCH_MAPPING_GROUPS,
   EMPTY_BRANCH_MAPPING_OPTIONS,
   INITIAL_BRANCH_MAPPING_FORM,
+  getAssignableBranchFields,
+  hasAssignedBranchRole,
 } from "../branch-mapping.js";
 import AssignedBranchesTable from "./assigned-branches-table.jsx";
 import AppShell from "./app-shell.jsx";
@@ -114,6 +116,7 @@ export default function DirectoryManagement({
   const [statusUpdatingId, setStatusUpdatingId] = useState(null);
   const editFormRef = useRef(null);
   const [canManage, setCanManage] = useState(false);
+  const [assignableBranches, setAssignableBranches] = useState([]);
   const canEdit = canManage;
 
   const isApprovedAccount = (item) => item.isApproved ?? item.isActive;
@@ -128,10 +131,11 @@ export default function DirectoryManagement({
       getAuth(config.endpoint),
       getAuth("access"),
       getAuth("registration-options"),
+      ...(isUsers ? [getAuth("branches").catch(() => ({ items: [] }))] : []),
     ];
 
     Promise.all(requests)
-      .then(([directory, profile, options]) => {
+      .then(([directory, profile, options, branchesRes]) => {
         if (active) {
           setItems(directory.items);
           setProfile(profile);
@@ -139,6 +143,9 @@ export default function DirectoryManagement({
           setCanAdd(
             isUsers ? canAddUsers(profile) : canAddBranches(profile),
           );
+          if (isUsers && branchesRes?.items) {
+            setAssignableBranches(branchesRes.items);
+          }
           if (options) {
             setCatalogOptions({
               roles: options.roles || [],
@@ -483,7 +490,10 @@ export default function DirectoryManagement({
       !isInactive &&
       canApprovePendingEdit(profile, item.pendingEdit, item);
     const showStatusToggle =
-      canEdit && isApproved && item.id !== profile?.id && !item.pendingEdit;
+      isItSoftwareDepartment(profile) &&
+      isApproved &&
+      item.id !== profile?.id &&
+      !item.pendingEdit;
     const awaitingOtherApproval =
       canEdit &&
       ((!isApproved && !showApproveAccount) ||
@@ -594,6 +604,8 @@ export default function DirectoryManagement({
         Office Code
         <input
           name="officeCode"
+          inputMode="numeric"
+          pattern="[0-9]*"
           value={form.officeCode}
           onChange={handleChange}
           required
@@ -920,8 +932,40 @@ export default function DirectoryManagement({
           </dd>
         </div>
       </dl>
-      {isUsers && isItSoftwareDepartment(profile) && (
-        <AssignedBranchesTable branches={item.assignedBranches || []} />
+      {isUsers &&
+        (hasAssignedBranchRole(item) ||
+          (item.assignedBranches || []).length > 0) && (
+          <AssignedBranchesTable
+            branches={item.assignedBranches || []}
+            canAssign={
+              isItSoftwareDepartment(profile) && item.id !== profile?.id
+            }
+          userId={item.id}
+          allBranches={assignableBranches}
+          assignableFields={getAssignableBranchFields(item)}
+            onAssigned={(nextBranches, assignment) => {
+              setItems((current) =>
+                current.map((entry) =>
+                  entry.id === item.id
+                    ? { ...entry, assignedBranches: nextBranches }
+                    : entry,
+                ),
+              );
+              if (assignment?.branchId && assignment?.roleField) {
+                setAssignableBranches((current) =>
+                  current.map((branch) =>
+                    String(branch.id) === String(assignment.branchId)
+                      ? {
+                          ...branch,
+                          [assignment.roleField.idKey]: item.id,
+                          [assignment.roleField.key]: item.name || item.email,
+                        }
+                      : branch,
+                  ),
+                );
+              }
+            }}
+        />
       )}
       {!isUsers &&
         BRANCH_MAPPING_GROUPS.map((group) => (

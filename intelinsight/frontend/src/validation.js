@@ -9,6 +9,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PERSON_NAME_RE = /^[A-Za-z][A-Za-z\s.'-]*$/;
 const BRANCH_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9\s.'&()-]*$/;
 const CODE_RE = /^[A-Za-z0-9/_-]+$/;
+const DIGITS_ONLY_RE = /^[0-9]+$/;
 const PHONE_CHARS_RE = /^\+?[0-9\s-]+$/;
 
 const ALLOWED_USER_TYPES = new Set([
@@ -73,6 +74,16 @@ function validateCode(raw, label, minLen = 2, maxLen = 50) {
   return "";
 }
 
+function validateOfficeCode(raw) {
+  const value = (raw || "").trim();
+  if (!value) return "Office code is required.";
+  if (value.length > 50) return "Office code cannot exceed 50 characters.";
+  if (!DIGITS_ONLY_RE.test(value)) {
+    return "Office code must contain numbers only.";
+  }
+  return "";
+}
+
 export function validateUserRegistrationForm(form) {
   const errors = {};
 
@@ -118,7 +129,7 @@ export function validateUserRegistrationForm(form) {
     errors.department = "Select a department.";
   }
 
-  const officeCodeError = validateCode(form.officeCode, "Office code", 2, 50);
+  const officeCodeError = validateOfficeCode(form.officeCode);
   if (officeCodeError) errors.officeCode = officeCodeError;
 
   if (!ALLOWED_BRANCH_ACCESS.has(form.branchAccess)) {

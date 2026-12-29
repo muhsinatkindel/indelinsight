@@ -146,3 +146,44 @@ export const EMPTY_BRANCH_MAPPING_OPTIONS = Object.fromEntries(
 export const INITIAL_BRANCH_MAPPING_FORM = Object.fromEntries(
   BRANCH_MAPPING_FIELDS.map((field) => [field.key, ""]),
 );
+
+export const ASSIGNED_BRANCH_ROLE_KEYS = new Set([
+  "areaManager",
+  "seniorRegionalManager",
+  "regionalManager",
+  "stateHead",
+  "businessHead",
+  "operationsHead",
+  "stateOperationManager",
+]);
+
+const ASSIGNED_BRANCH_ROLE_NAMES = new Set(
+  BRANCH_MAPPING_FIELDS.filter((field) =>
+    ASSIGNED_BRANCH_ROLE_KEYS.has(field.key),
+  ).flatMap((field) => [
+    field.roleName.toLowerCase(),
+    field.shortLabel.toLowerCase(),
+  ]),
+);
+
+export function getAssignableBranchFields(account) {
+  if (!account) return [];
+  const roleNames = new Set(
+    (Array.isArray(account.roles)
+      ? account.roles.map((r) => (typeof r === "string" ? r : r?.name || ""))
+      : account.role
+        ? String(account.role).split(",")
+        : []
+    ).map((name) => String(name).trim().toLowerCase()),
+  );
+  return BRANCH_MAPPING_FIELDS.filter(
+    (field) =>
+      ASSIGNED_BRANCH_ROLE_KEYS.has(field.key) &&
+      (roleNames.has(field.roleName.toLowerCase()) ||
+        roleNames.has(field.shortLabel.toLowerCase())),
+  );
+}
+
+export function hasAssignedBranchRole(account) {
+  return getAssignableBranchFields(account).length > 0;
+}

@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getAuth } from "../authApi.js";
-import { BRANCH_MAPPING_FIELDS } from "../branch-mapping.js";
 import { canManageDirectory } from "../directory-permissions.js";
-import AssignedBranchesTable from "./assigned-branches-table.jsx";
 import AppShell from "./app-shell.jsx";
 import "./dashboard.css";
 import "./dashboard-home.css";
@@ -48,18 +46,9 @@ const overviewCards = [
   },
 ];
 
-const MAPPED_ROLE_NAMES = new Set(
-  BRANCH_MAPPING_FIELDS.flatMap((field) => [
-    field.roleName.toLowerCase(),
-    field.shortLabel.toLowerCase(),
-  ]),
-);
-
 export default function Dashboard() {
   const navigate = useNavigate();
   const [summary, setSummary] = useState(initialSummary);
-  const [assignedBranches, setAssignedBranches] = useState([]);
-  const [showAssignedBranches, setShowAssignedBranches] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -72,26 +61,16 @@ export default function Dashboard() {
         if (!canManageDirectory(profile)) {
           return null;
         }
-        const roleNames = Array.isArray(profile.roles)
-          ? profile.roles
-          : profile.role
-            ? [profile.role]
-            : [];
-        const isMappedRole = roleNames.some((name) =>
-          MAPPED_ROLE_NAMES.has(String(name).trim().toLowerCase()),
-        );
         return Promise.all([
           getAuth("users"),
           getAuth("branches"),
           getAuth("departments"),
           getAuth("roles"),
-          getAuth("profile").catch(() => null),
-        ]).then((results) => ({ results, isMappedRole }));
+        ]);
       })
-      .then((payload) => {
-        if (!active || !payload) return;
-        const { results, isMappedRole } = payload;
-        const [users, branches, departments, roles, userProfile] = results;
+      .then((results) => {
+        if (!active || !results) return;
+        const [users, branches, departments, roles] = results;
 
         const isApprovedAccount = (item) => item.isApproved ?? item.isActive;
         const isActiveStatus = (item) => (item.status || "active") === "active";
@@ -108,10 +87,6 @@ export default function Dashboard() {
           departments: departments.items.filter((item) => item.status === "active").length,
           roles: roles.items.filter((item) => item.status === "active").length,
         });
-
-        const branchesForUser = userProfile?.assignedBranches || [];
-        setAssignedBranches(branchesForUser);
-        setShowAssignedBranches(isMappedRole || branchesForUser.length > 0);
       })
       .catch((requestError) => {
         if (!active) return;
@@ -142,13 +117,6 @@ export default function Dashboard() {
             </p>
           </div>
           </header>
-          {!loading && !error && showAssignedBranches && (
-            <AssignedBranchesTable
-              branches={assignedBranches}
-              title="My Assigned Branches"
-              emptyText="No branches are currently assigned to your profile."
-            />
-          )}
           {/* {canManage && (
             <div className="dashboard-primary-actions">
               <Link to="/register/user" className="dashboard-primary-link">

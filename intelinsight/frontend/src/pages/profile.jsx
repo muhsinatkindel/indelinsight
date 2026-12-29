@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { getAuth } from "../authApi.js";
 import { canAddUsers, isDashboardOnlyAccount } from "../directory-permissions.js";
 import {
-  BRANCH_MAPPING_FIELDS,
   BRANCH_MAPPING_GROUPS,
+  hasAssignedBranchRole,
 } from "../branch-mapping.js";
 import AssignedBranchesTable from "./assigned-branches-table.jsx";
 import { AppFooter, AuthHeader } from "./auth-chrome.jsx";
@@ -113,23 +113,10 @@ export default function Profile() {
     ? profile?.department || "No department"
     : "No department";
 
-  const mappedRoleNames = new Set(
-    BRANCH_MAPPING_FIELDS.flatMap((field) => [
-      field.roleName.toLowerCase(),
-      field.shortLabel.toLowerCase(),
-    ]),
-  );
-  const userRoleNames = Array.isArray(profile?.roles)
-    ? profile.roles.map((r) => (typeof r === "string" ? r : r.name))
-    : profile?.role
-      ? [profile.role]
-      : [];
   const showAssignedBranches =
     !isBranch &&
     profile &&
-    (userRoleNames.some((name) =>
-      mappedRoleNames.has(String(name).trim().toLowerCase()),
-    ) ||
+    (hasAssignedBranchRole(profile) ||
       (profile.assignedBranches || []).length > 0);
 
   return (
