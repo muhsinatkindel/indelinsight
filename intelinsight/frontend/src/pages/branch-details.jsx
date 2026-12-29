@@ -351,7 +351,7 @@ export default function BranchDetails() {
                       {updatingStatus
                         ? "Updating..."
                         : isInactive
-                          ? "Active"
+                          ? "Activate"
                           : "Restrict"}
                     </button>
                   )}
@@ -715,58 +715,6 @@ export default function BranchDetails() {
                       approve these changes.
                     </p>
                   )}
-                </section>
-              )}
-
-              {branch.latestEdit && (
-                <section className="branch-detail-section">
-                  <h2 className="branch-detail-section-title">
-                    Last Approved Edit
-                  </h2>
-                  <div className="branch-detail-table-wrap">
-                    <table className="branch-detail-table">
-                      <thead>
-                        <tr>
-                          <th scope="col">Field</th>
-                          <th scope="col">Value</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <th scope="row">Created by</th>
-                          <td>
-                            {branch.latestEdit.createdBy || "Not recorded"}
-                          </td>
-                        </tr>
-                        <tr>
-                          <th scope="row">Created at</th>
-                          <td>
-                            {formatAuditTimestamp(branch.latestEdit.createdAt)}
-                          </td>
-                        </tr>
-                        <tr>
-                          <th scope="row">Approved by</th>
-                          <td>
-                            {branch.latestEdit.approvedBy || "Not recorded"}
-                          </td>
-                        </tr>
-                        <tr>
-                          <th scope="row">Approved at</th>
-                          <td>
-                            {formatAuditTimestamp(branch.latestEdit.approvedAt)}
-                          </td>
-                        </tr>
-                        {Object.entries(branch.latestEdit.displayChanges).map(
-                          ([field, value]) => (
-                            <tr key={field}>
-                              <th scope="row">{field}</th>
-                              <td>{value}</td>
-                            </tr>
-                          ),
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
                 </section>
               )}
             </>

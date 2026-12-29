@@ -49,6 +49,7 @@ const overviewCards = [
 export default function Dashboard() {
   const navigate = useNavigate();
   const [summary, setSummary] = useState(initialSummary);
+  const [userName, setUserName] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -58,6 +59,11 @@ export default function Dashboard() {
     getAuth("access")
       .then((profile) => {
         if (!active) return null;
+        const resolvedName =
+          (profile.name || "").trim() ||
+          (profile.email || "").split("@")[0] ||
+          "";
+        setUserName(resolvedName);
         if (!canManageDirectory(profile)) {
           return null;
         }
@@ -110,14 +116,16 @@ export default function Dashboard() {
       <main className="dashboard-home">
         <header className="dashboard-home-heading">
           <div>
-            <p className="dashboard-eyebrow">INDEL INSIGHT</p>
+            {userName && (
+              <p className="dashboard-welcome-text">Hi, {userName}</p>
+            )}
             <h1>Dashboard</h1>
             <p className="dashboard-home-intro">
               Organization overview and account approval status.
             </p>
           </div>
-          </header>
-          {/* {canManage && (
+        </header>
+        {/* {canManage && (
             <div className="dashboard-primary-actions">
               <Link to="/register/user" className="dashboard-primary-link">
                 <span className="material-symbols-outlined" aria-hidden="true">

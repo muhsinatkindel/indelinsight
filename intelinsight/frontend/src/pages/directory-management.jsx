@@ -443,41 +443,6 @@ export default function DirectoryManagement({
     );
   };
 
-  const renderLatestApprovedEdit = (item) => {
-    const latestEdit = item.latestEdit;
-    if (!latestEdit) return null;
-
-    return (
-      <section className="directory-pending-edit">
-        <h3>Last approved edit</h3>
-        <dl>
-          <div>
-            <dt>Created by</dt>
-            <dd>{latestEdit.createdBy || "Not recorded"}</dd>
-          </div>
-          <div>
-            <dt>Created at</dt>
-            <dd>{formatAuditTimestamp(latestEdit.createdAt)}</dd>
-          </div>
-          <div>
-            <dt>Approved by</dt>
-            <dd>{latestEdit.approvedBy || "Not recorded"}</dd>
-          </div>
-          <div>
-            <dt>Approved at</dt>
-            <dd>{formatAuditTimestamp(latestEdit.approvedAt)}</dd>
-          </div>
-          {Object.entries(latestEdit.displayChanges).map(([field, value]) => (
-            <div key={field}>
-              <dt>{field}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-    );
-  };
-
   const renderRowActions = (item) => {
     const isApproved = isApprovedAccount(item);
     const isInactive = getAccountStatus(item) === "inactive";
@@ -556,7 +521,7 @@ export default function DirectoryManagement({
             {statusUpdatingId === item.id
               ? "Updating..."
               : isInactive
-                ? "Active"
+                ? "Activate"
                 : "Restrict"}
           </button>
         )}
@@ -687,7 +652,7 @@ export default function DirectoryManagement({
     return true;
   };
 
-  const allOrderedItems = sortedItems;
+  const allOrderedItems = [...activeItems, ...inactiveItems];
   const approvedItems = orderedActiveItems.filter(isApprovedAccount);
   const pendingItems = orderedActiveItems.filter(isPendingItem);
 
@@ -967,22 +932,7 @@ export default function DirectoryManagement({
             }}
         />
       )}
-      {!isUsers &&
-        BRANCH_MAPPING_GROUPS.map((group) => (
-          <section className="directory-pending-edit" key={group.key}>
-            <h3>{group.title} Mapping</h3>
-            <dl>
-              {group.fields.map((field) => (
-                <div key={field.key}>
-                  <dt>{field.label}</dt>
-                  <dd>{item[field.key] || field.emptyLabel}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
       {renderPendingEdit(item)}
-      {renderLatestApprovedEdit(item)}
     </div>
   );
 

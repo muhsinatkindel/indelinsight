@@ -115,7 +115,7 @@ export default function UserRegister() {
       ...prev,
       [name]: value,
       ...(name === "userType" &&
-      !["department", "super_admin"].includes(value)
+        !["department", "super_admin"].includes(value)
         ? { department: "" }
         : {}),
     }));
@@ -404,8 +404,8 @@ export default function UserRegister() {
                   const query = roleSearch.trim().toLowerCase();
                   const filteredRoles = query
                     ? roles.filter((role) =>
-                        String(role.name || "").toLowerCase().includes(query),
-                      )
+                      String(role.name || "").toLowerCase().includes(query),
+                    )
                     : roles;
                   if (filteredRoles.length === 0) {
                     return (
@@ -616,7 +616,7 @@ export default function UserRegister() {
             </div>
           )}
 
-         
+
         </section>
       </main>
     </AppShell>

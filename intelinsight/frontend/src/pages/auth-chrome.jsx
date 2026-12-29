@@ -14,6 +14,19 @@ function getAccountInitials(email) {
   return localPart.slice(0, 2).toUpperCase();
 }
 
+function formatHeaderDateTime(date) {
+  const pad = (value) => String(value).padStart(2, "0");
+  const day = pad(date.getDate());
+  const month = pad(date.getMonth() + 1);
+  const year = date.getFullYear();
+  const hours24 = date.getHours();
+  const hours = pad(hours24 % 12 || 12);
+  const minutes = pad(date.getMinutes());
+  const seconds = pad(date.getSeconds());
+  const period = hours24 >= 12 ? "PM" : "AM";
+  return `${day}-${month}-${year} ${hours}:${minutes}:${seconds} ${period}`;
+}
+
 export function AuthHeader({ showAccountMenu = false }) {
   const navigate = useNavigate();
   const accountMenuRef = useRef(null);
@@ -23,6 +36,14 @@ export function AuthHeader({ showAccountMenu = false }) {
   const [canViewProfile, setCanViewProfile] = useState(false);
   const [accountLoading, setAccountLoading] = useState(false);
   const [accountError, setAccountError] = useState("");
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timerId = window.setInterval(() => {
+      setNow(new Date());
+    }, 1000);
+    return () => window.clearInterval(timerId);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -92,6 +113,15 @@ export function AuthHeader({ showAccountMenu = false }) {
           alt="INDEL MONEY Logo"
           className="brand-logo"
         />
+        <div className="header-datetime" aria-live="off">
+          <span
+            className="material-symbols-outlined header-datetime-icon"
+            aria-hidden="true"
+          >
+            calendar_month
+          </span>
+          <span>{formatHeaderDateTime(now)}</span>
+        </div>
       </div>
       {showAccountMenu && (
         <div className="account-menu" ref={accountMenuRef}>

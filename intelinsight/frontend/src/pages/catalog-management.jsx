@@ -189,7 +189,10 @@ export default function CatalogManagement({ type }) {
   const createdByOptions = Array.from(
     new Set(items.map((item) => item.createdBy).filter(Boolean)),
   ).sort((a, b) => a.localeCompare(b));
-  const byNewestDesc = (first, second) => {
+  const byStatusThenNewest = (first, second) => {
+    const firstInactive = first.status === "inactive" ? 1 : 0;
+    const secondInactive = second.status === "inactive" ? 1 : 0;
+    if (firstInactive !== secondInactive) return firstInactive - secondInactive;
     const firstTime = first.createdAt ? new Date(first.createdAt).getTime() : 0;
     const secondTime = second.createdAt
       ? new Date(second.createdAt).getTime()
@@ -215,7 +218,7 @@ export default function CatalogManagement({ type }) {
         !createdAtFilter || toLocalDateKey(item.createdAt) === createdAtFilter;
       return matchesStatus && matchesName && matchesCreatedBy && matchesCreatedAt;
     })
-    .sort(byNewestDesc);
+    .sort(byStatusThenNewest);
   const hasActiveFilters =
     Boolean(normalizedNameFilter) ||
     statusFilter !== "all" ||
@@ -319,7 +322,7 @@ export default function CatalogManagement({ type }) {
           {statusUpdatingId === item.id
             ? "Updating..."
             : isInactive
-              ? "Active"
+              ? "Activate"
               : "Restrict"}
         </button>
       </div>

@@ -13,7 +13,7 @@ from django.core.validators import validate_email
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
-from django.db.models import F, Q
+from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
@@ -523,6 +523,11 @@ def account_access(request):
     return JsonResponse({
         'id': request.user.pk,
         'email': request.user.email,
+        'name': (
+            user_profile.name
+            if user_profile
+            else branch_profile.name if branch_profile else ''
+        ),
         'isActive': request.user.is_active,
         'isSuperuser': request.user.is_superuser,
         'isDashboardOnly': _is_dashboard_only_user(request.user),
@@ -632,7 +637,14 @@ def _manage_catalog_items(request, model, label):
         return access_error
 
     if request.method == 'GET':
-        catalog_items = model.objects.select_related('created_by').order_by(
+        catalog_items = model.objects.select_related('created_by').annotate(
+            is_inactive=Case(
+                When(status='inactive', then=Value(1)),
+                default=Value(0),
+                output_field=IntegerField(),
+            ),
+        ).order_by(
+            'is_inactive',
             '-created_at',
             '-id',
         )
@@ -1081,7 +1093,13 @@ def list_users(request):
         'user__approved_by',
         'role',
         'department',
-    ).prefetch_related('roles').order_by('-user__created_at', '-user_id'))
+    ).prefetch_related('roles').annotate(
+        is_inactive=Case(
+            When(user__status='inactive', then=Value(1)),
+            default=Value(0),
+            output_field=IntegerField(),
+        ),
+    ).order_by('is_inactive', '-user__created_at', '-user_id'))
     user_ids = [profile.user_id for profile in profiles]
     pending_edits = _pending_edits_for('user', user_ids)
     latest_approved_edits = _latest_approved_edits_for('user', user_ids)
@@ -1220,7 +1238,13 @@ def list_branches(request):
     if access_error:
         return access_error
 
-    profiles = list(_branch_queryset().order_by('-user__created_at', '-user_id'))
+    profiles = list(_branch_queryset().annotate(
+        is_inactive=Case(
+            When(user__status='inactive', then=Value(1)),
+            default=Value(0),
+            output_field=IntegerField(),
+        ),
+    ).order_by('is_inactive', '-user__created_at', '-user_id'))
     branch_ids = [profile.user_id for profile in profiles]
     pending_edits = _pending_edits_for('branch', branch_ids)
     latest_approved_edits = _latest_approved_edits_for('branch', branch_ids)

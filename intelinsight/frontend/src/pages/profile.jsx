@@ -220,10 +220,8 @@ export default function Profile() {
                     lock
                   </span>
                   <span>
-                    Profiles are read-only for the account holder. Another
-                    active user in the IT Software Department must submit any
-                    edit, and a third active user in the IT Software Department
-                    must approve it.
+                    Profiles are read-only for the account holder. Contact another
+                    active user in the IT Software Department for any changes.
                   </span>
                 </div>
               </section>

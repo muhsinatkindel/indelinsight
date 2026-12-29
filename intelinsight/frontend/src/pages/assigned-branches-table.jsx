@@ -18,9 +18,37 @@ export default function AssignedBranchesTable({
   const [selectedRoleKey, setSelectedRoleKey] = useState(
     assignableFields[0]?.key || "",
   );
+  const [searchQuery, setSearchQuery] = useState("");
   const [assigning, setAssigning] = useState(false);
   const [assignError, setAssignError] = useState("");
   const [assignNotice, setAssignNotice] = useState("");
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredBranches = useMemo(() => {
+    if (!normalizedQuery) return branches;
+    return branches.filter((branch) => {
+      const isBranchInactive = branch.status === "inactive";
+      const isBranchApproved = branch.isApproved ?? true;
+      const statusText = isBranchInactive
+        ? "inactive"
+        : isBranchApproved
+          ? "approved"
+          : "pending";
+      const rolesText = (branch.roles || [])
+        .map((r) => `${r.code || ""} ${r.role || ""}`)
+        .join(" ");
+      const searchable = [
+        branch.name || "",
+        branch.branchCode || "",
+        rolesText,
+        statusText,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return searchable.includes(normalizedQuery);
+    });
+  }, [branches, normalizedQuery]);
 
   useEffect(() => {
     if (
@@ -107,9 +135,111 @@ export default function AssignedBranchesTable({
 
   return (
     <section className="directory-pending-edit assigned-branches-section">
-      <h3>
-        {title} ({branches.length})
-      </h3>
+      <div className="assigned-branches-header">
+        <h3>
+          {title} (
+          {normalizedQuery
+            ? `${filteredBranches.length} of ${branches.length}`
+            : branches.length}
+          )
+        </h3>
+        {branches.length > 0 && (
+          <div className="assigned-branch-search">
+            <span
+              className="material-symbols-outlined assigned-branch-search-icon"
+              aria-hidden="true"
+            >
+              search
+            </span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search assigned branches..."
+              aria-label="Search assigned branches"
+              className="assigned-branch-search-input"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="assigned-branch-search-clear"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear assigned branch search"
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {branches.length > 0 ? (
+        filteredBranches.length > 0 ? (
+          <div className="branch-detail-table-wrap">
+            <table className="branch-detail-table">
+              <thead>
+                <tr>
+                  <th scope="col">Branch Name</th>
+                  <th scope="col">Branch Code</th>
+                  <th scope="col">Assigned As</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredBranches.map((branch) => {
+                  const isBranchInactive = branch.status === "inactive";
+                  const isBranchApproved = branch.isApproved ?? true;
+                  const badgeClass = isBranchInactive
+                    ? "is-inactive"
+                    : isBranchApproved
+                      ? "is-approved"
+                      : "is-pending";
+                  const labelText = isBranchInactive
+                    ? "Inactive"
+                    : isBranchApproved
+                      ? "Approved"
+                      : "Pending";
+                  return (
+                    <tr key={branch.id}>
+                      <td>
+                        <Link
+                          to={`/branches/${branch.id}`}
+                          className="directory-assigned-branch-link"
+                        >
+                          {branch.name}
+                        </Link>
+                      </td>
+                      <td>{branch.branchCode || "Not provided"}</td>
+                      <td>
+                        {(branch.roles || [])
+                          .map((r) => `${r.code} - ${r.role}`)
+                          .join(", ")}
+                      </td>
+                      <td>
+                        <span className={`directory-status-badge ${badgeClass}`}>
+                          <span
+                            className="directory-status-dot"
+                            aria-hidden="true"
+                          />
+                          <span>{labelText}</span>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="directory-empty-state">
+            No assigned branches match &ldquo;{searchQuery.trim()}&rdquo;.
+          </p>
+        )
+      ) : (
+        <p className="directory-empty-state">{emptyText}</p>
+      )}
 
       {showAssignPanel && (
         <div className="assigned-branch-assign-box">
@@ -190,66 +320,6 @@ export default function AssignedBranchesTable({
             </p>
           )}
         </div>
-      )}
-
-      {branches.length > 0 ? (
-        <div className="branch-detail-table-wrap">
-          <table className="branch-detail-table">
-            <thead>
-              <tr>
-                <th scope="col">Branch Name</th>
-                <th scope="col">Branch Code</th>
-                <th scope="col">Assigned As</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {branches.map((branch) => {
-                const isBranchInactive = branch.status === "inactive";
-                const isBranchApproved = branch.isApproved ?? true;
-                const badgeClass = isBranchInactive
-                  ? "is-inactive"
-                  : isBranchApproved
-                    ? "is-approved"
-                    : "is-pending";
-                const labelText = isBranchInactive
-                  ? "Inactive"
-                  : isBranchApproved
-                    ? "Approved"
-                    : "Pending";
-                return (
-                  <tr key={branch.id}>
-                    <td>
-                      <Link
-                        to={`/branches/${branch.id}`}
-                        className="directory-assigned-branch-link"
-                      >
-                        {branch.name}
-                      </Link>
-                    </td>
-                    <td>{branch.branchCode || "Not provided"}</td>
-                    <td>
-                      {(branch.roles || [])
-                        .map((r) => `${r.code} - ${r.role}`)
-                        .join(", ")}
-                    </td>
-                    <td>
-                      <span className={`directory-status-badge ${badgeClass}`}>
-                        <span
-                          className="directory-status-dot"
-                          aria-hidden="true"
-                        />
-                        <span>{labelText}</span>
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p className="directory-empty-state">{emptyText}</p>
       )}
     </section>
   );
