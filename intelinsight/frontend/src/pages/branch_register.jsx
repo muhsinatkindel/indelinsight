@@ -466,7 +466,7 @@ export default function BranchRegister() {
                 )}
               </label>
 
-              <label>
+              <label className="full-width">
                 Address
                 <textarea
                   ref={addressRef}

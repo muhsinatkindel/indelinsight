@@ -5,8 +5,10 @@ import {
   canAddBranches,
   canAddUsers,
   canManageDirectory,
+  canResetUserPassword,
 } from "../directory-permissions.js";
 import { AppFooter, AuthHeader } from "./auth-chrome.jsx";
+import ForcePasswordModal from "./force-password-modal.jsx";
 import "./dashboard.css";
 
 export default function AppShell({ children }) {
@@ -22,11 +24,16 @@ export default function AppShell({ children }) {
     pathname.startsWith("/departments") ||
     pathname.startsWith("/roles") ||
     pathname.startsWith("/workstreams");
-  const isSettingsRoute = isUsersRoute || isBranchesRoute || isCatalogRoute;
+  const isResetPasswordRoute = pathname.startsWith("/reset-password");
+  const isSettingsRoute =
+    isUsersRoute || isBranchesRoute || isCatalogRoute || isResetPasswordRoute;
 
   const [canManage, setCanManage] = useState(false);
   const [allowAddUsers, setAllowAddUsers] = useState(false);
   const [allowAddBranches, setAllowAddBranches] = useState(false);
+  const [allowResetPassword, setAllowResetPassword] = useState(false);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
+  const [accountEmail, setAccountEmail] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(isSettingsRoute);
   const [openGroups, setOpenGroups] = useState({
     users: isUsersRoute,
@@ -53,6 +60,9 @@ export default function AppShell({ children }) {
           setCanManage(canManageDirectory(profile));
           setAllowAddUsers(canAddUsers(profile));
           setAllowAddBranches(canAddBranches(profile));
+          setAllowResetPassword(canResetUserPassword(profile));
+          setMustChangePassword(profile?.mustChangePassword === true);
+          setAccountEmail(profile?.email || "");
         }
       })
       .catch(() => {
@@ -60,6 +70,9 @@ export default function AppShell({ children }) {
           setCanManage(false);
           setAllowAddUsers(false);
           setAllowAddBranches(false);
+          setAllowResetPassword(false);
+          setMustChangePassword(false);
+          setAccountEmail("");
         }
       });
 
@@ -269,6 +282,22 @@ export default function AppShell({ children }) {
                           </span>
                           <span>Workstreams</span>
                         </NavLink>
+                        {allowResetPassword && (
+                          <NavLink
+                            to="/reset-password"
+                            className={({ isActive }) =>
+                              `sidebar-link sidebar-sublink is-sky ${isActive ? "active" : ""
+                              }`
+                            }
+                          >
+                            <span className="sidebar-subicon" aria-hidden="true">
+                              <span className="material-symbols-outlined">
+                                lock_reset
+                              </span>
+                            </span>
+                            <span>Reset Password</span>
+                          </NavLink>
+                        )}
                       </div>
                     </div>
                   )}
@@ -288,6 +317,13 @@ export default function AppShell({ children }) {
           <AppFooter />
         </div>
       </div>
+
+      {mustChangePassword && (
+        <ForcePasswordModal
+          email={accountEmail}
+          onUpdated={() => setMustChangePassword(false)}
+        />
+      )}
     </div>
   );
 }

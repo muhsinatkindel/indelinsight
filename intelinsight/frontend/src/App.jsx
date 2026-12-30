@@ -17,6 +17,7 @@ import Profile from './pages/profile.jsx'
 import CatalogManagement from './pages/catalog-management.jsx'
 import DirectoryManagement from './pages/directory-management.jsx'
 import BranchDetails from './pages/branch-details.jsx'
+import ResetUserPassword from './pages/reset-user-password.jsx'
 import { getAuth } from './authApi.js'
 import { canManageDirectory } from './directory-permissions.js'
 
@@ -31,6 +32,7 @@ const pageTitles = {
   '/departments': 'Departments | INDEL Insight',
   '/roles': 'Roles | INDEL Insight',
   '/workstreams': 'Workstreams | INDEL Insight',
+  '/reset-password': 'Reset User Password | INDEL Insight',
   '/users': 'Users List | INDEL Insight',
   '/users/active': 'Users List | INDEL Insight',
   '/users/pending': 'Users List | INDEL Insight',
@@ -209,6 +211,14 @@ function AppRoutes() {
           element={
             <AuthenticatedOnly>
               <CatalogManagement type="workstreams" />
+            </AuthenticatedOnly>
+          }
+        />
+        <Route
+          path="/reset-password"
+          element={
+            <AuthenticatedOnly>
+              <ResetUserPassword />
             </AuthenticatedOnly>
           }
         />

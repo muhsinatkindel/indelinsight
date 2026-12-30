@@ -49,6 +49,11 @@ urlpatterns = [
     ),
     path('users/', views.list_users, name='users'),
     path(
+        'users/reset-password/',
+        views.admin_reset_user_password,
+        name='admin-reset-user-password',
+    ),
+    path(
         'users/<int:user_id>/approve/',
         views.approve_user,
         name='approve-user',
@@ -90,6 +95,11 @@ urlpatterns = [
     path('login/', views.login_user, name='login'),
     path('logout/', views.logout_user, name='logout'),
     path('profile/', views.account_profile, name='account-profile'),
+    path(
+        'password/first-login-update/',
+        views.first_login_password_update,
+        name='first-login-password-update',
+    ),
     path(
         'password-reset/request/',
         views.request_password_reset,

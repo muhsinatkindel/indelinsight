@@ -3265,3 +3265,216 @@ class SharedAuthApiTests(TestCase):
         )
         branch_user.refresh_from_db()
         self.assertEqual(branch_user.branch_profile.name, 'Draft Branch Post Approval')
+
+    def test_only_it_software_can_reset_user_password(self):
+        target_user = User.objects.create_user(
+            email='reset-target@indelmoney.com',
+            password='Old-strong-password-100!',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=target_user,
+            name='Reset Target User',
+            role=self.get_role('Employee'),
+            department=self.get_department('Operations'),
+            office_code='1001',
+            employee_code='EMP-RST-1',
+            address='1 Target Street',
+            phone_number='5559990001',
+        )
+        non_it_user = User.objects.create_user(
+            email='non-it-reset@indelmoney.com',
+            password='Non-it-password-100!',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=non_it_user,
+            name='Non IT Staff',
+            role=self.get_role('Employee'),
+            department=self.get_department('Operations'),
+            office_code='1002',
+            employee_code='EMP-RST-2',
+            address='2 Ops Street',
+            phone_number='5559990002',
+        )
+        it_user = User.objects.create_user(
+            email='it-resetter@indelmoney.com',
+            password='It-staff-password-100!',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=it_user,
+            name='IT Resetter',
+            role=self.get_role('Employee'),
+            department=self.get_department('IT Software Department'),
+            office_code='1003',
+            employee_code='EMP-RST-3',
+            address='3 IT Street',
+            phone_number='5559990003',
+        )
+
+        # Unauthenticated rejected
+        self.assertEqual(
+            self.post_json('/api/users/reset-password/', {
+                'email': target_user.email,
+                'password': 'New-strong-password-200!',
+            }).status_code,
+            401,
+        )
+
+        # Non-IT department rejected
+        self.client.force_login(non_it_user)
+        self.assertEqual(
+            self.post_json('/api/users/reset-password/', {
+                'email': target_user.email,
+                'password': 'New-strong-password-200!',
+            }).status_code,
+            403,
+        )
+
+        # IT Software staff cannot reset their own password here
+        self.client.force_login(it_user)
+        self.assertEqual(
+            self.post_json('/api/users/reset-password/', {
+                'email': it_user.email,
+                'password': 'New-strong-password-200!',
+            }).status_code,
+            403,
+        )
+
+        # Nonexistent user returns 404
+        self.assertEqual(
+            self.post_json('/api/users/reset-password/', {
+                'email': 'nobody@indelmoney.com',
+                'password': 'New-strong-password-200!',
+            }).status_code,
+            404,
+        )
+
+        # Weak password rejected
+        self.assertEqual(
+            self.post_json('/api/users/reset-password/', {
+                'email': target_user.email,
+                'password': '123',
+            }).status_code,
+            400,
+        )
+
+        # Valid reset by IT Software staff succeeds
+        reset_res = self.post_json('/api/users/reset-password/', {
+            'email': target_user.email,
+            'password': 'New-strong-password-200!',
+        })
+        self.assertEqual(reset_res.status_code, 200)
+        target_user.refresh_from_db()
+        self.assertTrue(target_user.check_password('New-strong-password-200!'))
+        self.assertFalse(target_user.check_password('Old-strong-password-100!'))
+
+    def test_first_login_default_password_requires_update(self):
+        creator = self.authenticate_directory_manager()
+        role = self.get_role('Employee')
+        department = self.get_department('Operations')
+        reg_response = self.post_json('/api/register/user/', {
+            'name': 'First Login User',
+            'role': role.pk,
+            'userType': 'department',
+            'department': department.pk,
+            'officeCode': '1009',
+            'employeeCode': 'EMP-FL-1',
+            'address': '9 First Street',
+            'email': 'firstlogin@indelmoney.com',
+            'phone': '5558880001',
+        })
+        self.assertEqual(reg_response.status_code, 201)
+        default_pw = reg_response.json()['defaultPassword']
+
+        new_user = User.objects.get(email='firstlogin@indelmoney.com')
+        self.assertTrue(new_user.must_change_password)
+
+        # Approve using a third IT Software user
+        approver = User.objects.create_user(
+            email='fl-approver@indelmoney.com',
+            password='Approver-password-100!',
+            user_type='admin',
+        )
+        UserProfile.objects.create(
+            user=approver,
+            name='FL Approver',
+            role=self.get_role('Employee'),
+            department=self.get_department('IT Software Department'),
+            office_code='1010',
+            employee_code='EMP-FL-APP',
+            address='10 IT Street',
+            phone_number='5558880002',
+        )
+        self.client.force_login(approver)
+        self.assertEqual(
+            self.post_json(f'/api/users/{new_user.pk}/approve/', {}).status_code,
+            200,
+        )
+        self.post_json('/api/logout/', {})
+
+        # First login with default password reports mustChangePassword=True
+        login_res = self.post_json('/api/login/', {
+            'email': new_user.email,
+            'password': default_pw,
+        })
+        self.assertEqual(login_res.status_code, 200)
+        self.assertTrue(login_res.json()['user']['mustChangePassword'])
+        self.assertTrue(self.client.get('/api/access/').json()['mustChangePassword'])
+
+        # Reject mismatch, reusing default password, weak password
+        self.assertEqual(
+            self.post_json('/api/password/first-login-update/', {
+                'password': 'Brand-new-password-123!',
+                'confirmPassword': 'Mismatch-password-123!',
+            }).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.post_json('/api/password/first-login-update/', {
+                'password': default_pw,
+                'confirmPassword': default_pw,
+            }).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.post_json('/api/password/first-login-update/', {
+                'password': '123',
+                'confirmPassword': '123',
+            }).status_code,
+            400,
+        )
+
+        # Valid update clears flag and keeps session active
+        update_res = self.post_json('/api/password/first-login-update/', {
+            'password': 'Brand-new-password-123!',
+            'confirmPassword': 'Brand-new-password-123!',
+        })
+        self.assertEqual(update_res.status_code, 200)
+        self.assertFalse(self.client.get('/api/access/').json()['mustChangePassword'])
+
+        # Cannot call first-login-update again once cleared
+        self.assertEqual(
+            self.post_json('/api/password/first-login-update/', {
+                'password': 'Another-password-456!',
+                'confirmPassword': 'Another-password-456!',
+            }).status_code,
+            400,
+        )
+
+        # Old default password fails; new password succeeds without prompt
+        self.post_json('/api/logout/', {})
+        self.assertEqual(
+            self.post_json('/api/login/', {
+                'email': new_user.email,
+                'password': default_pw,
+            }).status_code,
+            401,
+        )
+        second_login = self.post_json('/api/login/', {
+            'email': new_user.email,
+            'password': 'Brand-new-password-123!',
+        })
+        self.assertEqual(second_login.status_code, 200)
+        self.assertFalse(second_login.json()['user']['mustChangePassword'])

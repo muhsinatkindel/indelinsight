@@ -899,6 +899,10 @@
   font-size: var(--text-badge);
 }
 
+.branch-registration-card .registration-form label.full-width {
+  grid-column: 1 / -1;
+}
+
 .branch-registration-card .registration-form textarea {
   min-height: 36px;
   height: 36px;

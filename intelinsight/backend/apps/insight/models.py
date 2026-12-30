@@ -195,6 +195,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     is_active = models.BooleanField(default=True)
     is_approved = models.BooleanField(default=True)
+    must_change_password = models.BooleanField(default=False)
     status = models.CharField(
         max_length=10,
         choices=STATUS_CHOICES,

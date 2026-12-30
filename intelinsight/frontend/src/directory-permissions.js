@@ -45,6 +45,17 @@ export function isItSoftwareDepartment(profile) {
   );
 }
 
+export function canResetUserPassword(profile) {
+  if (!isActiveAccount(profile) || isDashboardOnlyAccount(profile)) {
+    return false;
+  }
+  const department = (profile?.department || "").trim().toLowerCase();
+  return (
+    profile?.departmentStatus === "active" &&
+    IT_SOFTWARE_DEPARTMENTS.has(department)
+  );
+}
+
 export function canManageDirectory(profile) {
   return isActiveAccount(profile) && !isDashboardOnlyAccount(profile);
 }

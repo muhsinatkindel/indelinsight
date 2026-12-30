@@ -6,7 +6,7 @@ import smtplib
 from datetime import timedelta
 
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -37,6 +37,12 @@ from .models import (
     Workstream,
 )
 
+from django.contrib.auth import (
+    authenticate,
+    login,
+    logout,
+    update_session_auth_hash,
+)
 
 logger = logging.getLogger(__name__)
 PASSWORD_RESET_MESSAGE = (
@@ -530,6 +536,7 @@ def account_access(request):
         ),
         'isActive': request.user.is_active,
         'isSuperuser': request.user.is_superuser,
+        'mustChangePassword': request.user.must_change_password,
         'isDashboardOnly': _is_dashboard_only_user(request.user),
         'userType': request.user.user_type,
         'profileType': profile_type,
@@ -2399,6 +2406,7 @@ def register_user(request):
                 is_approved=False,
                 status='active',
                 is_active=False,
+                must_change_password=True,
                 created_by=request.user,
             )
 
@@ -2579,6 +2587,7 @@ def register_branch(request):
                 is_approved=False,
                 status='active',
                 is_active=False,
+                must_change_password=True,
                 created_by=request.user,
             )
             BranchProfile.objects.create(
@@ -2652,6 +2661,7 @@ def login_user(request):
         'user': {
             'email': user.email,
             'userType': user.user_type,
+            'mustChangePassword': user.must_change_password,
         },
     })
 
@@ -2963,7 +2973,8 @@ def complete_password_reset(request):
             return JsonResponse({'error': ' '.join(error.messages)}, status=400)
 
         user.set_password(password)
-        user.save(update_fields=['password', 'updated_at'])
+        user.must_change_password = False
+        user.save(update_fields=['password', 'must_change_password', 'updated_at'])
         challenge.used_at = now
         challenge.otp_hash = ''
         challenge.reset_token_hash = ''
@@ -2975,4 +2986,135 @@ def complete_password_reset(request):
 
     return JsonResponse({
         'message': 'Password reset successfully. You can now sign in with your new password.'
+    })
+
+
+@require_POST
+def admin_reset_user_password(request):
+    if not request.user.is_authenticated or not request.user.is_active:
+        return JsonResponse(
+            {'error': 'Please sign in to reset user passwords.'},
+            status=401,
+        )
+    profile = getattr(request.user, 'user_profile', None)
+    is_it_dept = (
+        not _is_dashboard_only_user(request.user)
+        and profile is not None
+        and profile.department is not None
+        and profile.department.status == 'active'
+        and profile.department.name.strip().lower() in IT_SOFTWARE_DEPARTMENT_NAMES
+    )
+    if not is_it_dept:
+        return JsonResponse(
+            {'error': 'Only active IT Software Department staff can reset user passwords.'},
+            status=403,
+        )
+
+    data = _json_data(request)
+    if data is None:
+        return JsonResponse(
+            {'error': 'Request body must be valid JSON.'},
+            status=400,
+        )
+
+    email = User.objects.normalize_email(
+        str(data.get('email', '')).strip()
+    )
+    password = data.get('password')
+
+    if not email:
+        return JsonResponse({'error': 'Email is required.'}, status=400)
+    try:
+        validate_email(email)
+    except ValidationError:
+        return JsonResponse(
+            {'error': 'Enter a valid email address.'},
+            status=400,
+        )
+    if not isinstance(password, str) or not password:
+        return JsonResponse({'error': 'Password is required.'}, status=400)
+
+    target_user = User.objects.filter(email__iexact=email).first()
+    if target_user is None:
+        return JsonResponse(
+            {'error': 'No account found with that email address.'},
+            status=404,
+        )
+    if target_user.pk == request.user.pk:
+        return JsonResponse(
+            {'error': 'You cannot reset your own password from this page.'},
+            status=403,
+        )
+    if target_user.is_superuser and not request.user.is_superuser:
+        return JsonResponse(
+            {'error': 'Only a superuser can reset another superuser password.'},
+            status=403,
+        )
+
+    try:
+        validate_password(password, target_user)
+    except ValidationError as error:
+        return JsonResponse({'error': ' '.join(error.messages)}, status=400)
+
+    with transaction.atomic():
+        target_user.set_password(password)
+        target_user.save(update_fields=['password', 'updated_at'])
+        PasswordResetChallenge.objects.filter(
+            user=target_user,
+            used_at__isnull=True,
+        ).update(
+            used_at=timezone.now(),
+            otp_hash='',
+            reset_token_hash='',
+        )
+
+    return JsonResponse({
+        'message': f'Password updated successfully for {target_user.email}.',
+    })
+
+
+@require_POST
+def first_login_password_update(request):
+    if not request.user.is_authenticated or not request.user.is_active:
+        return JsonResponse(
+            {'error': 'Please sign in to update your password.'},
+            status=401,
+        )
+    if not request.user.must_change_password:
+        return JsonResponse(
+            {'error': 'A default password update is not required for this account.'},
+            status=400,
+        )
+
+    data = _json_data(request)
+    if data is None:
+        return JsonResponse(
+            {'error': 'Request body must be valid JSON.'},
+            status=400,
+        )
+
+    password = data.get('password')
+    confirm_password = data.get('confirmPassword')
+    if not isinstance(password, str) or not password:
+        return JsonResponse({'error': 'Password is required.'}, status=400)
+    if password != confirm_password:
+        return JsonResponse({'error': 'Passwords do not match.'}, status=400)
+    if request.user.check_password(password):
+        return JsonResponse(
+            {'error': 'New password must be different from your default password.'},
+            status=400,
+        )
+
+    try:
+        validate_password(password, request.user)
+    except ValidationError as error:
+        return JsonResponse({'error': ' '.join(error.messages)}, status=400)
+
+    request.user.set_password(password)
+    request.user.must_change_password = False
+    request.user.save(update_fields=['password', 'must_change_password', 'updated_at'])
+    update_session_auth_hash(request, request.user)
+
+    return JsonResponse({
+        'message': 'Password updated successfully. Use your new password for future logins.',
     })

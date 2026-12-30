@@ -13,7 +13,18 @@ const api = axios.create({
 export const getCsrfToken = async () => {
   const response = await api.get("csrf/");
 
-  const csrfToken = response.data.csrfToken;
+  const csrfToken =
+    typeof response.data === "object" && response.data !== null
+      ? response.data.csrfToken
+      : null;
+
+  if (typeof csrfToken !== "string" || !csrfToken) {
+    const proxyError = new Error(
+      "Unable to reach the backend API. Make sure both Django (port 8000) and Vite (port 5173) are running properly.",
+    );
+    proxyError.isApiClientError = true;
+    throw proxyError;
+  }
 
   api.defaults.headers.common["X-CSRFToken"] = csrfToken;
 
@@ -21,13 +32,32 @@ export const getCsrfToken = async () => {
 };
 
 const getErrorMessage = (error) => {
-  const responseData = error.response?.data;
+  if (error?.isApiClientError && error.message) {
+    return error.message;
+  }
 
-  return (
-    responseData?.error ||
-    responseData?.message ||
-    "Something went wrong. Please try again."
-  );
+  if (!error?.response) {
+    return "Cannot connect to the server. Make sure the backend is running on http://127.0.0.1:8000.";
+  }
+
+  const responseData = error.response.data;
+  if (typeof responseData === "object" && responseData !== null) {
+    if (responseData.error) return responseData.error;
+    if (responseData.message) return responseData.message;
+  }
+
+  const status = error.response.status;
+  const responseText = typeof responseData === "string" ? responseData : "";
+
+  if (status === 403 && /csrf/i.test(responseText)) {
+    return "Security verification (CSRF) failed. Please open the app at http://localhost:5173 and try again.";
+  }
+
+  if (status === 404) {
+    return "API endpoint not found. Restart the frontend dev server (npm run dev) so the /api proxy reloads.";
+  }
+
+  return "Something went wrong. Please try again.";
 };
 
 const createAuthError = (error) => {
@@ -87,6 +117,13 @@ export const getAuth = async (endpoint) => {
       ? endpoint
       : `${endpoint}/`;
     const response = await api.get(normalizedEndpoint);
+    if (typeof response.data === "string" && /<!doctype html/i.test(response.data)) {
+      const proxyError = new Error(
+        "Unable to reach the backend API. Restart the frontend dev server (npm run dev) so the /api proxy reloads.",
+      );
+      proxyError.isApiClientError = true;
+      throw proxyError;
+    }
     return response.data;
   } catch (error) {
     throw createAuthError(error);
