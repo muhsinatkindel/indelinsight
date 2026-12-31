@@ -3,10 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { getAuth, postAuth } from "../authApi.js";
 import { isItSoftwareDepartment } from "../directory-permissions.js";
 import AppShell from "./app-shell.jsx";
+import Pagination from "./pagination.jsx";
 import SearchableSelect from "./searchable-select.jsx";
-import "./catalog-management.css";
 import "./register.css";
+import "./catalog-management.css";
 import "./menu-builder.css";
+
+const MENU_PAGE_SIZE = 15;
 
 const SECTION_ORDER = [
   "Main Menu",
@@ -24,6 +27,8 @@ export default function MenuBuilder() {
   const [selectedRoleId, setSelectedRoleId] = useState("");
   const [checkedKeys, setCheckedKeys] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sectionFilter, setSectionFilter] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [error, setError] = useState("");
@@ -82,22 +87,63 @@ export default function MenuBuilder() {
     [menus],
   );
 
+  const sectionOptions = useMemo(() => {
+    const seen = new Set(menus.map((m) => m.group || "Other"));
+    return [
+      ...SECTION_ORDER.filter((name) => seen.has(name)),
+      ...Array.from(seen).filter((name) => !SECTION_ORDER.includes(name)),
+    ];
+  }, [menus]);
+
   const normalizedSearch = searchQuery.trim().toLowerCase();
 
-  const groupedMenus = useMemo(() => {
-    const groups = new Map();
-    for (const option of menus) {
+  const filteredMenus = useMemo(() => {
+    return menus.filter((option) => {
+      const groupName = option.group || "Other";
+      if (sectionFilter !== "all" && groupName !== sectionFilter) return false;
       if (normalizedSearch) {
         const haystack = [
           option.label || "",
-          option.group || "",
+          groupName,
           option.description || "",
           option.note || "",
         ]
           .join(" ")
           .toLowerCase();
-        if (!haystack.includes(normalizedSearch)) continue;
+        if (!haystack.includes(normalizedSearch)) return false;
       }
+      return true;
+    });
+  }, [menus, normalizedSearch, sectionFilter]);
+
+  const orderedFilteredMenus = useMemo(() => {
+    const orderIndex = (name) => {
+      const idx = SECTION_ORDER.indexOf(name);
+      return idx === -1 ? SECTION_ORDER.length : idx;
+    };
+    return [...filteredMenus].sort(
+      (a, b) =>
+        orderIndex(a.group || "Other") - orderIndex(b.group || "Other"),
+    );
+  }, [filteredMenus]);
+
+  const pageCount = Math.max(
+    1,
+    Math.ceil(orderedFilteredMenus.length / MENU_PAGE_SIZE),
+  );
+  const safePage = Math.min(Math.max(1, currentPage), pageCount);
+  const pagedMenus = useMemo(
+    () =>
+      orderedFilteredMenus.slice(
+        (safePage - 1) * MENU_PAGE_SIZE,
+        safePage * MENU_PAGE_SIZE,
+      ),
+    [orderedFilteredMenus, safePage],
+  );
+
+  const groupedMenus = useMemo(() => {
+    const groups = new Map();
+    for (const option of pagedMenus) {
       const groupName = option.group || "Other";
       if (!groups.has(groupName)) groups.set(groupName, []);
       groups.get(groupName).push(option);
@@ -105,18 +151,33 @@ export default function MenuBuilder() {
 
     const orderedNames = [
       ...SECTION_ORDER.filter((name) => groups.has(name)),
-      ...Array.from(groups.keys()).filter((name) => !SECTION_ORDER.includes(name)),
+      ...Array.from(groups.keys()).filter(
+        (name) => !SECTION_ORDER.includes(name),
+      ),
     ];
 
     return orderedNames.map((name) => ({
       name,
       items: groups.get(name),
     }));
-  }, [menus, normalizedSearch]);
+  }, [pagedMenus]);
+
+  const visibleMenuKeys = useMemo(
+    () => groupedMenus.flatMap((group) => group.items.map((item) => item.key)),
+    [groupedMenus],
+  );
+
+  const allVisibleChecked =
+    visibleMenuKeys.length > 0 &&
+    visibleMenuKeys.every((key) => checkedKeys.includes(key));
+  const someVisibleChecked =
+    visibleMenuKeys.some((key) => checkedKeys.includes(key)) &&
+    !allVisibleChecked;
 
   const handleRoleChange = (event) => {
     const nextId = event.target.value;
     setSelectedRoleId(nextId);
+    setCurrentPage(1);
     setError("");
     setNotice("");
     const nextRole = roles.find((role) => String(role.id) === String(nextId));
@@ -145,15 +206,19 @@ export default function MenuBuilder() {
     });
   };
 
-  const toggleGroupItems = (groupItems) => {
+  const toggleKeysBatch = (keys, shouldCheck) => {
     setError("");
     setNotice("");
-    const keys = groupItems.map((item) => item.key);
-    const allChecked = keys.every((key) => checkedKeys.includes(key));
-
     setCheckedKeys((current) => {
       const next = new Set(current);
-      if (allChecked) {
+      if (shouldCheck) {
+        for (const key of keys) {
+          next.add(key);
+          if (settingsChildKeys.includes(key)) {
+            next.add("settings");
+          }
+        }
+      } else {
         for (const key of keys) {
           next.delete(key);
           if (key === "settings") {
@@ -162,29 +227,22 @@ export default function MenuBuilder() {
             }
           }
         }
-      } else {
-        for (const key of keys) {
-          next.add(key);
-          if (settingsChildKeys.includes(key)) {
-            next.add("settings");
-          }
-        }
       }
       return Array.from(next);
     });
   };
 
-  const handleSelectAll = () => {
-    setError("");
-    setNotice("");
-    setCheckedKeys(menus.map((option) => option.key));
-  };
+  const handleSelectAll = () =>
+    toggleKeysBatch(
+      menus.map((option) => option.key),
+      true,
+    );
 
-  const handleClearAll = () => {
-    setError("");
-    setNotice("");
-    setCheckedKeys([]);
-  };
+  const handleClearAll = () =>
+    toggleKeysBatch(
+      menus.map((option) => option.key),
+      false,
+    );
 
   const hasChanges = useMemo(() => {
     if (!selectedRole) return false;
@@ -192,6 +250,8 @@ export default function MenuBuilder() {
     const current = [...checkedKeys].sort().join(",");
     return saved !== current;
   }, [selectedRole, checkedKeys]);
+
+  const hiddenCount = Math.max(0, menus.length - checkedKeys.length);
 
   const applyRoleUpdate = (updatedRole, message) => {
     setRoles((current) =>
@@ -250,92 +310,175 @@ export default function MenuBuilder() {
 
   return (
     <AppShell>
-      <main className="catalog-page mb-page">
-        <section className="catalog-card">
-          <header className="mb-header">
-            <div className="mb-title-wrap">
-              <h1 className="mb-title">Menu Builder</h1>
-              <p className="mb-subtitle">
-                Choose a role and check the sidebar options users with that role
-                can view.
-              </p>
+      <main className="registration-page catalog-page menu-builder-page">
+        <section className="registration-card catalog-card">
+          {/* Matching Hero Header */}
+          <header className="registration-header catalog-header catalog-hero-header">
+            <div className="catalog-title-group">
+              <span
+                className="catalog-title-icon menu-builder-title-icon"
+                aria-hidden="true"
+              >
+                <span className="material-symbols-outlined">widgets</span>
+              </span>
+              <div>
+                <h1>Menu Builder</h1>
+                <p className="registration-intro">
+                  Select a role and manage which sidebar options users with that
+                  role can view.
+                </p>
+              </div>
             </div>
+
             {selectedRole && !loading && (
-              <div className="mb-header-meta">
-                <span
-                  className={`mb-status-pill ${
-                    selectedRole.configured ? "is-custom" : "is-default"
-                  }`}
+              <div className="menu-builder-header-actions">
+                <button
+                  type="button"
+                  className="catalog-add-link"
+                  onClick={handleSave}
+                  disabled={
+                    saving ||
+                    resetting ||
+                    (!hasChanges && selectedRole.configured)
+                  }
                 >
-                  <span className="mb-status-dot" aria-hidden="true" />
-                  <span>
-                    {selectedRole.configured
-                      ? "Custom rules active"
-                      : "Default access"}
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    save
                   </span>
-                </span>
-                <span className="mb-enabled-count">
-                  {checkedKeys.length} / {menus.length} enabled
-                </span>
+                  <span>{saving ? "Saving..." : "Save Permissions"}</span>
+                </button>
               </div>
             )}
           </header>
 
+          {/* Matching Stat Strip */}
+          {!loading && selectedRole && (
+            <div
+              className="catalog-stat-strip"
+              role="region"
+              aria-label="Menu permissions summary"
+            >
+              <div className="catalog-stat-card is-total menu-builder-stat">
+                <span className="catalog-stat-icon" aria-hidden="true">
+                  <span className="material-symbols-outlined">widgets</span>
+                </span>
+                <span className="catalog-stat-meta">
+                  <span className="catalog-stat-label">Total Options</span>
+                  <strong className="catalog-stat-value">{menus.length}</strong>
+                </span>
+              </div>
+              <div className="catalog-stat-card is-active menu-builder-stat">
+                <span className="catalog-stat-icon" aria-hidden="true">
+                  <span className="material-symbols-outlined">
+                    check_circle
+                  </span>
+                </span>
+                <span className="catalog-stat-meta">
+                  <span className="catalog-stat-label">Visible</span>
+                  <strong className="catalog-stat-value">
+                    {checkedKeys.length}
+                  </strong>
+                </span>
+              </div>
+              <div className="catalog-stat-card is-inactive menu-builder-stat">
+                <span className="catalog-stat-icon" aria-hidden="true">
+                  <span className="material-symbols-outlined">
+                    visibility_off
+                  </span>
+                </span>
+                <span className="catalog-stat-meta">
+                  <span className="catalog-stat-label">Hidden</span>
+                  <strong className="catalog-stat-value">{hiddenCount}</strong>
+                </span>
+              </div>
+            </div>
+          )}
+
           {loading ? (
-            <p className="mb-loading" role="status">
+            <p className="menu-builder-loading" role="status">
               Loading roles and menu options...
             </p>
           ) : (
             <>
-              <div className="mb-controls">
-                <div className="mb-role-select">
-                  <span className="mb-control-label">Role</span>
+              {/* Matching Filter Bar */}
+              <div className="menu-builder-filter-bar">
+                <label className="menu-builder-filter-field is-role">
+                  <span>Role</span>
                   <SearchableSelect
                     compact
                     value={selectedRoleId}
                     onChange={handleRoleChange}
-                    placeholder="Select a role..."
+                    placeholder="Select role..."
                     searchPlaceholder="Search roles..."
                     options={roles.map((role) => ({
                       value: String(role.id),
                       label: role.name,
                     }))}
                   />
-                </div>
+                </label>
 
-                <div className="mb-search-box">
-                  <span className="mb-control-label">Filter Options</span>
-                  <div className="mb-search-wrap">
-                    <span
-                      className="material-symbols-outlined mb-search-icon"
-                      aria-hidden="true"
+                <label className="menu-builder-filter-field is-section">
+                  <span>Section</span>
+                  <SearchableSelect
+                    compact
+                    value={sectionFilter}
+                    onChange={(event) => {
+                      setSectionFilter(event.target.value);
+                      setCurrentPage(1);
+                    }}
+                    searchPlaceholder="Search section..."
+                    options={[
+                      { value: "all", label: "All Sections" },
+                      ...sectionOptions.map((name) => ({
+                        value: name,
+                        label: name,
+                      })),
+                    ]}
+                  />
+                </label>
+
+                <label className="menu-builder-filter-field is-search">
+                  <span>Search Option</span>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(event) => {
+                      setSearchQuery(event.target.value);
+                      setCurrentPage(1);
+                    }}
+                    placeholder="Search menu options..."
+                  />
+                </label>
+
+                <div className="menu-builder-filter-actions">
+                  <button
+                    type="button"
+                    className="directory-edit-button"
+                    onClick={handleSelectAll}
+                    disabled={saving || resetting}
+                  >
+                    Select All
+                  </button>
+                  <button
+                    type="button"
+                    className="directory-edit-button"
+                    onClick={handleClearAll}
+                    disabled={saving || resetting}
+                  >
+                    Clear All
+                  </button>
+                  {selectedRole && (
+                    <button
+                      type="button"
+                      className="directory-edit-button menu-builder-reset-btn"
+                      onClick={handleReset}
+                      disabled={
+                        saving || resetting || !selectedRole.configured
+                      }
                     >
-                      search
-                    </span>
-                    <input
-                      type="text"
-                      className="mb-search-input"
-                      value={searchQuery}
-                      onChange={(event) => setSearchQuery(event.target.value)}
-                      placeholder="Search menu options..."
-                      aria-label="Search menu options"
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        className="mb-search-clear"
-                        onClick={() => setSearchQuery("")}
-                        aria-label="Clear search"
-                      >
-                        <span
-                          className="material-symbols-outlined"
-                          aria-hidden="true"
-                        >
-                          close
-                        </span>
-                      </button>
-                    )}
-                  </div>
+                      {resetting ? "Resetting..." : "Reset Default"}
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -351,164 +494,229 @@ export default function MenuBuilder() {
               )}
 
               {selectedRole ? (
-                <div className="mb-panel">
-                  <div className="mb-panel-top">
-                    <span className="mb-panel-heading">
-                      Checklist for <strong>{selectedRole.name}</strong>
-                      {selectedRole.updatedBy && (
-                        <span className="mb-updated-by">
-                          · Last updated by {selectedRole.updatedBy}
-                        </span>
-                      )}
-                    </span>
-                    <div className="mb-quick-links">
-                      <button
-                        type="button"
-                        className="mb-link-btn"
-                        onClick={handleSelectAll}
-                        disabled={saving || resetting}
-                      >
-                        Select all
-                      </button>
-                      <span className="mb-sep" aria-hidden="true">
-                        |
+                <section className="catalog-items">
+                  <div className="menu-builder-table-title-row">
+                    <h2>
+                      Sidebar Checklist — {selectedRole.name}
+                    </h2>
+                    <span
+                      className={`catalog-status-pill ${
+                        selectedRole.configured ? "is-active" : "is-inactive"
+                      }`}
+                    >
+                      <span
+                        className="catalog-status-dot"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {selectedRole.configured
+                          ? "Custom rules active"
+                          : "Default access"}
                       </span>
-                      <button
-                        type="button"
-                        className="mb-link-btn"
-                        onClick={handleClearAll}
-                        disabled={saving || resetting}
-                      >
-                        Clear all
-                      </button>
-                    </div>
-                  </div>
-
-                  {groupedMenus.length > 0 ? (
-                    <div className="mb-checklist">
-                      {groupedMenus.map((group) => {
-                        const groupCheckedCount = group.items.filter((item) =>
-                          checkedKeys.includes(item.key),
-                        ).length;
-                        const allGroupChecked =
-                          groupCheckedCount === group.items.length;
-
-                        return (
-                          <div className="mb-group" key={group.name}>
-                            <div className="mb-group-head">
-                              <label className="mb-group-label">
-                                <input
-                                  type="checkbox"
-                                  checked={allGroupChecked}
-                                  ref={(el) => {
-                                    if (el) {
-                                      el.indeterminate =
-                                        groupCheckedCount > 0 &&
-                                        groupCheckedCount < group.items.length;
-                                    }
-                                  }}
-                                  onChange={() => toggleGroupItems(group.items)}
-                                  disabled={saving || resetting}
-                                />
-                                <span className="mb-group-name">
-                                  {group.name}
-                                </span>
-                              </label>
-                              <span className="mb-group-count">
-                                {groupCheckedCount} of {group.items.length}
-                              </span>
-                            </div>
-
-                            <ul className="mb-list">
-                              {group.items.map((option) => {
-                                const isChecked = checkedKeys.includes(
-                                  option.key,
-                                );
-                                return (
-                                  <li
-                                    key={option.key}
-                                    className={`mb-row ${
-                                      isChecked ? "is-checked" : ""
-                                    }`}
-                                  >
-                                    <label className="mb-row-label">
-                                      <input
-                                        type="checkbox"
-                                        checked={isChecked}
-                                        onChange={() => toggleMenu(option.key)}
-                                        disabled={saving || resetting}
-                                      />
-                                      <span
-                                        className="material-symbols-outlined mb-row-icon"
-                                        aria-hidden="true"
-                                      >
-                                        {option.icon}
-                                      </span>
-                                      <span className="mb-row-title">
-                                        {option.label}
-                                      </span>
-                                      {option.note && (
-                                        <span className="mb-row-note">
-                                          {option.note}
-                                        </span>
-                                      )}
-                                      <span className="mb-row-desc">
-                                        {option.description}
-                                      </span>
-                                      <span
-                                        className={`mb-row-state ${
-                                          isChecked ? "is-on" : "is-off"
-                                        }`}
-                                      >
-                                        {isChecked ? "Visible" : "Hidden"}
-                                      </span>
-                                    </label>
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="mb-empty">
-                      No menu options match &ldquo;{searchQuery.trim()}&rdquo;.
-                    </p>
-                  )}
-
-                  <div className="mb-footer">
-                    <span className="mb-footer-hint">
-                      {hasChanges
-                        ? "You have unsaved changes."
-                        : "Changes take effect immediately after saving."}
                     </span>
-                    <div className="mb-footer-actions">
-                      <button
-                        type="button"
-                        className="mb-reset-btn"
-                        onClick={handleReset}
-                        disabled={
-                          saving || resetting || !selectedRole.configured
-                        }
-                      >
-                        {resetting ? "Resetting..." : "Reset to Default"}
-                      </button>
-                      <button
-                        type="button"
-                        className="mb-save-btn"
-                        onClick={handleSave}
-                        disabled={
-                          saving ||
-                          resetting ||
-                          (!hasChanges && selectedRole.configured)
-                        }
-                      >
-                        {saving ? "Saving..." : "Save Permissions"}
-                      </button>
-                    </div>
                   </div>
-                </div>
+
+                  <div className="catalog-table-wrap menu-builder-table-wrap">
+                    <table className="catalog-table menu-builder-table">
+                      <thead>
+                        <tr>
+                          <th scope="col" className="menu-builder-col-check">
+                            <input
+                              type="checkbox"
+                              checked={allVisibleChecked}
+                              ref={(el) => {
+                                if (el) el.indeterminate = someVisibleChecked;
+                              }}
+                              onChange={() =>
+                                toggleKeysBatch(
+                                  visibleMenuKeys,
+                                  !allVisibleChecked,
+                                )
+                              }
+                              aria-label="Toggle all visible menu options"
+                              disabled={
+                                saving ||
+                                resetting ||
+                                visibleMenuKeys.length === 0
+                              }
+                            />
+                          </th>
+                          <th scope="col">Menu Option</th>
+                          <th scope="col">Section</th>
+                          <th scope="col">Description</th>
+                          <th scope="col">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {groupedMenus.length > 0 ? (
+                          groupedMenus.map((group) => {
+                            const groupKeys = group.items.map(
+                              (item) => item.key,
+                            );
+                            const groupCheckedCount = groupKeys.filter((key) =>
+                              checkedKeys.includes(key),
+                            ).length;
+                            const allGroupChecked =
+                              groupCheckedCount === groupKeys.length;
+                            const someGroupChecked =
+                              groupCheckedCount > 0 && !allGroupChecked;
+
+                            return (
+                              <React.Fragment key={group.name}>
+                                <tr className="menu-builder-group-row">
+                                  <td className="menu-builder-col-check">
+                                    <input
+                                      type="checkbox"
+                                      checked={allGroupChecked}
+                                      ref={(el) => {
+                                        if (el) {
+                                          el.indeterminate = someGroupChecked;
+                                        }
+                                      }}
+                                      onChange={() =>
+                                        toggleKeysBatch(
+                                          groupKeys,
+                                          !allGroupChecked,
+                                        )
+                                      }
+                                      aria-label={`Toggle ${group.name} group`}
+                                      disabled={saving || resetting}
+                                    />
+                                  </td>
+                                  <td colSpan={4}>
+                                    <span className="menu-builder-group-label">
+                                      {group.name}
+                                    </span>
+                                    <span className="menu-builder-group-count">
+                                      {groupCheckedCount} / {group.items.length}
+                                    </span>
+                                  </td>
+                                </tr>
+                                {group.items.map((option) => {
+                                  const isChecked = checkedKeys.includes(
+                                    option.key,
+                                  );
+                                  return (
+                                    <tr
+                                      key={option.key}
+                                      className={`menu-builder-row ${
+                                        isChecked ? "is-checked" : ""
+                                      }`}
+                                      onClick={() => {
+                                        if (!saving && !resetting) {
+                                          toggleMenu(option.key);
+                                        }
+                                      }}
+                                    >
+                                      <td
+                                        className="menu-builder-col-check"
+                                        onClick={(event) =>
+                                          event.stopPropagation()
+                                        }
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={isChecked}
+                                          onChange={() =>
+                                            toggleMenu(option.key)
+                                          }
+                                          aria-label={`Enable ${option.label}`}
+                                          disabled={saving || resetting}
+                                        />
+                                      </td>
+                                      <td>
+                                        <div className="menu-builder-option-cell">
+                                          <span
+                                            className="material-symbols-outlined menu-builder-option-icon"
+                                            aria-hidden="true"
+                                          >
+                                            {option.icon}
+                                          </span>
+                                          <span className="menu-builder-option-name">
+                                            {option.label}
+                                          </span>
+                                          {option.note && (
+                                            <span className="menu-builder-note-tag">
+                                              {option.note}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </td>
+                                      <td>{group.name}</td>
+                                      <td className="menu-builder-desc-cell">
+                                        {option.description}
+                                      </td>
+                                      <td>
+                                        <span
+                                          className={`catalog-status-pill ${
+                                            isChecked
+                                              ? "is-active"
+                                              : "is-inactive"
+                                          }`}
+                                        >
+                                          <span
+                                            className="catalog-status-dot"
+                                            aria-hidden="true"
+                                          />
+                                          <span>
+                                            {isChecked ? "Visible" : "Hidden"}
+                                          </span>
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </React.Fragment>
+                            );
+                          })
+                        ) : (
+                          <tr>
+                            <td colSpan={5} className="menu-builder-empty-cell">
+                              No menu options match &ldquo;{searchQuery.trim()}
+                              &rdquo;.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <Pagination
+                    currentPage={safePage}
+                    totalItems={orderedFilteredMenus.length}
+                    pageSize={MENU_PAGE_SIZE}
+                    onPageChange={setCurrentPage}
+                    ariaLabel="Menu option pages"
+                  />
+
+                  <div className="menu-builder-footer-bar">
+                    <span className="menu-builder-footer-meta">
+                      {hasChanges
+                        ? `Unsaved changes for ${selectedRole.name}. Click Save Permissions to apply.`
+                        : selectedRole.updatedBy
+                          ? `Last updated by ${selectedRole.updatedBy}.`
+                          : "Changes apply immediately to users with this role after saving."}
+                    </span>
+                    <button
+                      type="button"
+                      className="catalog-add-link"
+                      onClick={handleSave}
+                      disabled={
+                        saving ||
+                        resetting ||
+                        (!hasChanges && selectedRole.configured)
+                      }
+                    >
+                      <span
+                        className="material-symbols-outlined"
+                        aria-hidden="true"
+                      >
+                        save
+                      </span>
+                      <span>{saving ? "Saving..." : "Save Permissions"}</span>
+                    </button>
+                  </div>
+                </section>
               ) : (
                 <p className="directory-empty-state">
                   No active roles found. Create a role first to configure menu
