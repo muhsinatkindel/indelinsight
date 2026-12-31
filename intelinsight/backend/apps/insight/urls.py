@@ -32,6 +32,12 @@ urlpatterns = [
         name='role-status',
     ),
     path('workstreams/', views.manage_workstreams, name='workstreams'),
+    path('menu-builder/', views.menu_builder_overview, name='menu-builder'),
+    path(
+        'menu-builder/<int:role_id>/',
+        views.update_role_menu_permissions,
+        name='update-role-menu-permissions',
+    ),
     path(
         'workstreams/<int:workstream_id>/',
         views.edit_workstream,

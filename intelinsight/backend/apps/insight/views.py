@@ -31,6 +31,7 @@ from .models import (
     PendingEdit,
     PasswordResetChallenge,
     Role,
+    RoleMenuPermission,
     State,
     User,
     UserProfile,
@@ -85,6 +86,142 @@ ASSIGNED_BRANCH_ROLE_NAMES = {
     'state operation manager',
     'stops',
 }
+
+MENU_OPTIONS = (
+    {
+        'key': 'dashboard',
+        'label': 'Dashboard',
+        'group': 'Main Menu',
+        'icon': 'dashboard',
+        'description': 'View the organization overview dashboard.',
+    },
+    {
+        'key': 'menu_builder',
+        'label': 'Menu Builder',
+        'group': 'Main Menu',
+        'icon': 'widgets',
+        'description': 'Configure sidebar access per role.',
+        'note': 'Applies to IT Software Department / superuser accounts.',
+    },
+    {
+        'key': 'settings',
+        'label': 'Settings',
+        'group': 'Settings',
+        'icon': 'settings',
+        'description': 'Show the Settings menu group in the sidebar.',
+    },
+    {
+        'key': 'users_add',
+        'label': 'Add New User',
+        'group': 'Users',
+        'parent': 'settings',
+        'icon': 'person_add',
+        'description': 'Access the user registration form.',
+        'note': 'Write actions still require IT Software Department.',
+    },
+    {
+        'key': 'users_list',
+        'label': 'Users List',
+        'group': 'Users',
+        'parent': 'settings',
+        'icon': 'format_list_bulleted',
+        'description': 'View the users directory and assigned branches.',
+    },
+    {
+        'key': 'branches_add',
+        'label': 'Add New Branch',
+        'group': 'Branches',
+        'parent': 'settings',
+        'icon': 'add_business',
+        'description': 'Access the branch registration form.',
+        'note': 'Write actions still require IT Software Department.',
+    },
+    {
+        'key': 'branches_list',
+        'label': 'Branch List',
+        'group': 'Branches',
+        'parent': 'settings',
+        'icon': 'format_list_bulleted',
+        'description': 'View the branches directory and branch details.',
+    },
+    {
+        'key': 'departments',
+        'label': 'Departments',
+        'group': 'Organization',
+        'parent': 'settings',
+        'icon': 'apartment',
+        'description': 'View and manage departments.',
+    },
+    {
+        'key': 'roles',
+        'label': 'Roles',
+        'group': 'Organization',
+        'parent': 'settings',
+        'icon': 'badge',
+        'description': 'View and manage roles.',
+    },
+    {
+        'key': 'workstreams',
+        'label': 'Workstreams',
+        'group': 'Organization',
+        'parent': 'settings',
+        'icon': 'account_tree',
+        'description': 'View and manage workstreams.',
+    },
+    {
+        'key': 'reset_password',
+        'label': 'Reset Password',
+        'group': 'Organization',
+        'parent': 'settings',
+        'icon': 'lock_reset',
+        'description': 'Reset another user account password.',
+        'note': 'Applies to IT Software Department staff only.',
+    },
+)
+
+ALL_MENU_KEYS = {option['key'] for option in MENU_OPTIONS}
+SETTINGS_CHILD_MENU_KEYS = {
+    option['key'] for option in MENU_OPTIONS if option.get('parent') == 'settings'
+}
+
+
+def _default_menus_for_role(role):
+    if role is not None and role.name.strip().lower() in DASHBOARD_ONLY_ROLE_NAMES:
+        return ['dashboard']
+    return [option['key'] for option in MENU_OPTIONS]
+
+
+def _allowed_menus_for_user(user):
+    if not user or not user.is_authenticated or not user.is_active:
+        return None
+    if user.is_superuser:
+        return None
+    profile = (
+        UserProfile.objects
+        .select_related('role')
+        .prefetch_related('roles')
+        .filter(user=user)
+        .first()
+    )
+    if profile is None:
+        return None
+    active_roles = _active_user_roles(profile)
+    if not active_roles:
+        return None
+    permissions = RoleMenuPermission.objects.filter(
+        role_id__in=[role.pk for role in active_roles],
+    )
+    if not permissions.exists():
+        return None
+    allowed = set()
+    for perm in permissions:
+        raw_keys = perm.enabled_menus if isinstance(perm.enabled_menus, list) else []
+        for key in raw_keys:
+            if key in ALL_MENU_KEYS:
+                allowed.add(key)
+    if allowed & SETTINGS_CHILD_MENU_KEYS:
+        allowed.add('settings')
+    return sorted(allowed)
 
 
 def _is_dashboard_only_role(user):
@@ -450,6 +587,30 @@ def _directory_access_error(request):
     return None
 
 
+def _menu_or_directory_access_error(request, *menu_keys):
+    if not request.user.is_authenticated or not request.user.is_active:
+        return JsonResponse(
+            {'error': 'Please sign in to view users and branches.'},
+            status=401,
+        )
+    if request.user.is_superuser:
+        return None
+    if request.user.user_type == 'branch':
+        return JsonResponse(
+            {'error': 'Branch accounts can only access the dashboard.'},
+            status=403,
+        )
+    allowed_menus = _allowed_menus_for_user(request.user)
+    if allowed_menus is not None:
+        if any(key in allowed_menus for key in menu_keys):
+            return None
+        return JsonResponse(
+            {'error': 'You do not have permission to access this section.'},
+            status=403,
+        )
+    return _directory_access_error(request)
+
+
 def _directory_write_access_error(request, action='modify entries'):
     access_error = _directory_access_error(request)
     if access_error:
@@ -486,7 +647,16 @@ def csrf_token(request):
 
 @require_GET
 def registration_options(request):
-    access_error = _directory_access_error(request)
+    access_error = _menu_or_directory_access_error(
+        request,
+        'users_list',
+        'users_add',
+        'branches_list',
+        'branches_add',
+        'departments',
+        'roles',
+        'workstreams',
+    )
     if access_error:
         return access_error
     return JsonResponse({
@@ -538,6 +708,7 @@ def account_access(request):
         'isSuperuser': request.user.is_superuser,
         'mustChangePassword': request.user.must_change_password,
         'isDashboardOnly': _is_dashboard_only_user(request.user),
+        'allowedMenus': _allowed_menus_for_user(request.user),
         'userType': request.user.user_type,
         'profileType': profile_type,
         'role': ', '.join(r.name for r in active_roles),
@@ -639,7 +810,13 @@ def _catalog_item_data(item):
 
 
 def _manage_catalog_items(request, model, label):
-    access_error = _directory_access_error(request)
+    if request.method == 'GET':
+        access_error = _menu_or_directory_access_error(
+            request,
+            f'{label.lower()}s',
+        )
+    else:
+        access_error = _directory_access_error(request)
     if access_error:
         return access_error
 
@@ -1090,7 +1267,7 @@ def assign_branch_to_user(request, user_id):
 
 @require_GET
 def list_users(request):
-    access_error = _directory_access_error(request)
+    access_error = _menu_or_directory_access_error(request, 'users_list')
     if access_error:
         return access_error
 
@@ -1241,7 +1418,7 @@ def _branch_queryset():
 
 @require_GET
 def list_branches(request):
-    access_error = _directory_access_error(request)
+    access_error = _menu_or_directory_access_error(request, 'branches_list')
     if access_error:
         return access_error
 
@@ -1854,7 +2031,7 @@ def edit_user(request, user_id):
 @require_http_methods(['GET', 'PATCH'])
 def edit_branch(request, branch_id):
     if request.method == 'GET':
-        access_error = _directory_access_error(request)
+        access_error = _menu_or_directory_access_error(request, 'branches_list')
         if access_error:
             return access_error
         profile = get_object_or_404(
@@ -3117,4 +3294,117 @@ def first_login_password_update(request):
 
     return JsonResponse({
         'message': 'Password updated successfully. Use your new password for future logins.',
+    })
+
+
+def _serialize_role_menu_permission(role, permission=None):
+    defaults = _default_menus_for_role(role)
+    if permission is not None and isinstance(permission.enabled_menus, list):
+        enabled = [
+            key for key in permission.enabled_menus if key in ALL_MENU_KEYS
+        ]
+        if set(enabled) & SETTINGS_CHILD_MENU_KEYS and 'settings' not in enabled:
+            enabled.append('settings')
+        return {
+            'id': role.pk,
+            'name': role.name,
+            'configured': True,
+            'enabledMenus': sorted(set(enabled)),
+            'defaultMenus': defaults,
+            'updatedAt': permission.updated_at.isoformat() if permission.updated_at else '',
+            'updatedBy': permission.updated_by.email if permission.updated_by_id else '',
+        }
+    return {
+        'id': role.pk,
+        'name': role.name,
+        'configured': False,
+        'enabledMenus': defaults,
+        'defaultMenus': defaults,
+        'updatedAt': '',
+        'updatedBy': '',
+    }
+
+
+@require_GET
+def menu_builder_overview(request):
+    write_error = _it_software_write_access_error(
+        request,
+        'manage menu permissions',
+    )
+    if write_error:
+        return write_error
+
+    roles = list(Role.objects.filter(status='active').order_by('name'))
+    permissions = {
+        perm.role_id: perm
+        for perm in RoleMenuPermission.objects.select_related('updated_by').filter(
+            role_id__in=[role.pk for role in roles],
+        )
+    }
+    return JsonResponse({
+        'menus': list(MENU_OPTIONS),
+        'roles': [
+            _serialize_role_menu_permission(role, permissions.get(role.pk))
+            for role in roles
+        ],
+    })
+
+
+@require_POST
+def update_role_menu_permissions(request, role_id):
+    write_error = _it_software_write_access_error(
+        request,
+        'manage menu permissions',
+    )
+    if write_error:
+        return write_error
+
+    role = Role.objects.filter(pk=role_id, status='active').first()
+    if role is None:
+        return JsonResponse({'error': 'Active role not found.'}, status=404)
+
+    data = _json_data(request)
+    if data is None:
+        return JsonResponse(
+            {'error': 'Request body must be valid JSON.'},
+            status=400,
+        )
+
+    if data.get('action') == 'reset':
+        RoleMenuPermission.objects.filter(role=role).delete()
+        return JsonResponse({
+            'message': f'Menu permissions reset to default for {role.name}.',
+            'role': _serialize_role_menu_permission(role, None),
+        })
+
+    raw_menus = data.get('enabledMenus')
+    if not isinstance(raw_menus, list):
+        return JsonResponse(
+            {'error': 'enabledMenus must be a list of menu keys.'},
+            status=400,
+        )
+
+    cleaned = set()
+    for item in raw_menus:
+        if not isinstance(item, str) or item not in ALL_MENU_KEYS:
+            return JsonResponse(
+                {'error': f'Invalid menu option: {item}'},
+                status=400,
+            )
+        cleaned.add(item)
+
+    # Keep settings group in sync with its children
+    if 'settings' not in cleaned:
+        cleaned -= SETTINGS_CHILD_MENU_KEYS
+
+    permission, _ = RoleMenuPermission.objects.update_or_create(
+        role=role,
+        defaults={
+            'enabled_menus': sorted(cleaned),
+            'updated_by': request.user,
+        },
+    )
+    return JsonResponse({
+        'message': f'Menu permissions saved for {role.name}.',
+        'role': _serialize_role_menu_permission(role, permission),
     })

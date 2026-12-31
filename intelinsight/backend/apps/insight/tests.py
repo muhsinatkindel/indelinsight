@@ -3478,3 +3478,89 @@ class SharedAuthApiTests(TestCase):
         })
         self.assertEqual(second_login.status_code, 200)
         self.assertFalse(second_login.json()['user']['mustChangePassword'])
+
+    def test_menu_builder_controls_role_sidebar_options(self):
+        ops_role = self.get_role('Employee')
+        ops_user = User.objects.create_user(
+            email='menu-ops@indelmoney.com',
+            password='Ops-password-100!',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=ops_user,
+            name='Menu Ops User',
+            role=ops_role,
+            department=self.get_department('Operations'),
+            office_code='1020',
+            employee_code='EMP-MB-1',
+            address='20 Ops Street',
+            phone_number='5557770001',
+        )
+        it_user = User.objects.create_user(
+            email='menu-it@indelmoney.com',
+            password='It-password-100!',
+            user_type='department',
+        )
+        UserProfile.objects.create(
+            user=it_user,
+            name='Menu IT User',
+            role=self.get_role('Department'),
+            department=self.get_department('IT Software Department'),
+            office_code='1021',
+            employee_code='EMP-MB-2',
+            address='21 IT Street',
+            phone_number='5557770002',
+        )
+
+        # Unconfigured role defaults to allowedMenus=None
+        self.client.force_login(ops_user)
+        self.assertIsNone(self.client.get('/api/access/').json()['allowedMenus'])
+        # Non-IT user cannot view or edit Menu Builder
+        self.assertEqual(self.client.get('/api/menu-builder/').status_code, 403)
+        self.assertEqual(
+            self.post_json(f'/api/menu-builder/{ops_role.pk}/', {
+                'enabledMenus': ['dashboard'],
+            }).status_code,
+            403,
+        )
+
+        # IT Software staff configures ops_role to only dashboard + users_list
+        self.client.force_login(it_user)
+        overview = self.client.get('/api/menu-builder/')
+        self.assertEqual(overview.status_code, 200)
+        self.assertTrue(len(overview.json()['menus']) > 0)
+
+        save_res = self.post_json(f'/api/menu-builder/{ops_role.pk}/', {
+            'enabledMenus': ['dashboard', 'settings', 'users_list'],
+        })
+        self.assertEqual(save_res.status_code, 200)
+        self.assertEqual(
+            save_res.json()['role']['enabledMenus'],
+            ['dashboard', 'settings', 'users_list'],
+        )
+
+        # Invalid menu key rejected
+        self.assertEqual(
+            self.post_json(f'/api/menu-builder/{ops_role.pk}/', {
+                'enabledMenus': ['nonexistent_menu'],
+            }).status_code,
+            400,
+        )
+
+        # ops_user now sees exact configured menus
+        self.client.force_login(ops_user)
+        self.assertEqual(
+            self.client.get('/api/access/').json()['allowedMenus'],
+            ['dashboard', 'settings', 'users_list'],
+        )
+
+        # Reset to default clears override
+        self.client.force_login(it_user)
+        reset_res = self.post_json(f'/api/menu-builder/{ops_role.pk}/', {
+            'action': 'reset',
+        })
+        self.assertEqual(reset_res.status_code, 200)
+        self.assertFalse(reset_res.json()['role']['configured'])
+
+        self.client.force_login(ops_user)
+        self.assertIsNone(self.client.get('/api/access/').json()['allowedMenus'])

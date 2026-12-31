@@ -500,3 +500,26 @@ class PasswordResetOTP(models.Model):
 
     def __str__(self):
         return self.email
+
+
+class RoleMenuPermission(models.Model):
+    role = models.OneToOneField(
+        Role,
+        on_delete=models.CASCADE,
+        related_name='menu_permission',
+    )
+    enabled_menus = models.JSONField(default=list, blank=True)
+    updated_by = models.ForeignKey(
+        'User',
+        on_delete=models.SET_NULL,
+        related_name='updated_role_menu_permissions',
+        blank=True,
+        null=True,
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['role__name']
+
+    def __str__(self):
+        return f'Menu permissions for {self.role.name}'

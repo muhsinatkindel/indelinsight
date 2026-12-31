@@ -56,6 +56,32 @@ export function canResetUserPassword(profile) {
   );
 }
 
+export function isMenuEnabled(profile, key) {
+  if (!profile) return false;
+  if (profile.isSuperuser === true) return true;
+  if (!Array.isArray(profile.allowedMenus)) return true;
+  return profile.allowedMenus.includes(key);
+}
+
+export function hasMenuAccess(profile, key) {
+  if (!isActiveAccount(profile)) return false;
+  if (profile?.isSuperuser === true) return true;
+  if (profile?.userType === "branch") return key === "dashboard";
+  if (Array.isArray(profile?.allowedMenus)) {
+    return profile.allowedMenus.includes(key);
+  }
+  if (isDashboardOnlyAccount(profile)) return key === "dashboard";
+  return true;
+}
+
+export function canAccessMenuBuilder(profile) {
+  if (!canManageDirectory(profile) || !isItSoftwareDepartment(profile)) {
+    return false;
+  }
+  if (profile?.isSuperuser === true) return true;
+  return isMenuEnabled(profile, "menu_builder");
+}
+
 export function canManageDirectory(profile) {
   return isActiveAccount(profile) && !isDashboardOnlyAccount(profile);
 }

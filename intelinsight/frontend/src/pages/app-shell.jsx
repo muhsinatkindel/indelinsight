@@ -2,10 +2,11 @@ import React, { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { getAuth } from "../authApi.js";
 import {
+  canAccessMenuBuilder,
   canAddBranches,
   canAddUsers,
-  canManageDirectory,
   canResetUserPassword,
+  hasMenuAccess,
 } from "../directory-permissions.js";
 import { AppFooter, AuthHeader } from "./auth-chrome.jsx";
 import ForcePasswordModal from "./force-password-modal.jsx";
@@ -29,8 +30,16 @@ export default function AppShell({ children }) {
     isUsersRoute || isBranchesRoute || isCatalogRoute || isResetPasswordRoute;
 
   const [canManage, setCanManage] = useState(false);
+  const [allowDashboard, setAllowDashboard] = useState(true);
+  const [allowMenuBuilder, setAllowMenuBuilder] = useState(false);
+  const [allowSettings, setAllowSettings] = useState(false);
   const [allowAddUsers, setAllowAddUsers] = useState(false);
+  const [allowUsersList, setAllowUsersList] = useState(false);
   const [allowAddBranches, setAllowAddBranches] = useState(false);
+  const [allowBranchesList, setAllowBranchesList] = useState(false);
+  const [allowDepartments, setAllowDepartments] = useState(false);
+  const [allowRoles, setAllowRoles] = useState(false);
+  const [allowWorkstreams, setAllowWorkstreams] = useState(false);
   const [allowResetPassword, setAllowResetPassword] = useState(false);
   const [mustChangePassword, setMustChangePassword] = useState(false);
   const [accountEmail, setAccountEmail] = useState("");
@@ -54,30 +63,75 @@ export default function AppShell({ children }) {
 
   useEffect(() => {
     let active = true;
-    getAuth("access")
-      .then((profile) => {
-        if (active) {
-          setCanManage(canManageDirectory(profile));
-          setAllowAddUsers(canAddUsers(profile));
-          setAllowAddBranches(canAddBranches(profile));
-          setAllowResetPassword(canResetUserPassword(profile));
+    const loadAccess = () => {
+      getAuth("access")
+        .then((profile) => {
+          if (!active) return;
+          const nextUsersAdd =
+            canAddUsers(profile) && hasMenuAccess(profile, "users_add");
+          const nextUsersList = hasMenuAccess(profile, "users_list");
+          const nextBranchesAdd =
+            canAddBranches(profile) && hasMenuAccess(profile, "branches_add");
+          const nextBranchesList = hasMenuAccess(profile, "branches_list");
+          const nextDepartments = hasMenuAccess(profile, "departments");
+          const nextRoles = hasMenuAccess(profile, "roles");
+          const nextWorkstreams = hasMenuAccess(profile, "workstreams");
+          const nextResetPassword =
+            canResetUserPassword(profile) &&
+            hasMenuAccess(profile, "reset_password");
+          const nextMenuBuilder = canAccessMenuBuilder(profile);
+          const hasAnySettingsChild =
+            nextUsersAdd ||
+            nextUsersList ||
+            nextBranchesAdd ||
+            nextBranchesList ||
+            nextDepartments ||
+            nextRoles ||
+            nextWorkstreams ||
+            nextResetPassword;
+
+          setCanManage(nextMenuBuilder || hasAnySettingsChild);
+          setAllowDashboard(hasMenuAccess(profile, "dashboard"));
+          setAllowMenuBuilder(nextMenuBuilder);
+          setAllowAddUsers(nextUsersAdd);
+          setAllowUsersList(nextUsersList);
+          setAllowAddBranches(nextBranchesAdd);
+          setAllowBranchesList(nextBranchesList);
+          setAllowDepartments(nextDepartments);
+          setAllowRoles(nextRoles);
+          setAllowWorkstreams(nextWorkstreams);
+          setAllowResetPassword(nextResetPassword);
+          setAllowSettings(
+            hasMenuAccess(profile, "settings") && hasAnySettingsChild,
+          );
           setMustChangePassword(profile?.mustChangePassword === true);
           setAccountEmail(profile?.email || "");
-        }
-      })
-      .catch(() => {
-        if (active) {
+        })
+        .catch(() => {
+          if (!active) return;
           setCanManage(false);
+          setAllowDashboard(false);
+          setAllowMenuBuilder(false);
+          setAllowSettings(false);
           setAllowAddUsers(false);
+          setAllowUsersList(false);
           setAllowAddBranches(false);
+          setAllowBranchesList(false);
+          setAllowDepartments(false);
+          setAllowRoles(false);
+          setAllowWorkstreams(false);
           setAllowResetPassword(false);
           setMustChangePassword(false);
           setAccountEmail("");
-        }
-      });
+        });
+    };
+
+    loadAccess();
+    window.addEventListener("menu-permissions-updated", loadAccess);
 
     return () => {
       active = false;
+      window.removeEventListener("menu-permissions-updated", loadAccess);
     };
   }, []);
 
@@ -103,11 +157,15 @@ export default function AppShell({ children }) {
             },
           ]
           : []),
-        {
-          to: "/users",
-          label: "Users List",
-          icon: "format_list_bulleted",
-        },
+        ...(allowUsersList
+          ? [
+            {
+              to: "/users",
+              label: "Users List",
+              icon: "format_list_bulleted",
+            },
+          ]
+          : []),
       ],
     },
     {
@@ -127,14 +185,18 @@ export default function AppShell({ children }) {
             },
           ]
           : []),
-        {
-          to: "/branches",
-          label: "Branch List",
-          icon: "format_list_bulleted",
-        },
+        ...(allowBranchesList
+          ? [
+            {
+              to: "/branches",
+              label: "Branch List",
+              icon: "format_list_bulleted",
+            },
+          ]
+          : []),
       ],
     },
-  ];
+  ].filter((group) => group.links.length > 0);
 
   const renderGroup = (group) => {
     const isOpen = openGroups[group.key];
@@ -195,115 +257,140 @@ export default function AppShell({ children }) {
 
           <div className="sidebar-section">
             <nav className="sidebar-nav">
-              <NavLink
-                to="/dashboard"
-                end
-                className={({ isActive }) =>
-                  `sidebar-link sidebar-primary-item ${isActive ? "active" : ""
-                  }`
-                }
-              >
-                <span className="sidebar-icon-wrap is-dashboard" aria-hidden="true">
-                  <span className="material-symbols-outlined">dashboard</span>
-                </span>
-                <span>Dashboard</span>
-              </NavLink>
+              {allowDashboard && (
+                <NavLink
+                  to="/dashboard"
+                  end
+                  className={({ isActive }) =>
+                    `sidebar-link sidebar-primary-item ${isActive ? "active" : ""
+                    }`
+                  }
+                >
+                  <span className="sidebar-icon-wrap is-dashboard" aria-hidden="true">
+                    <span className="material-symbols-outlined">dashboard</span>
+                  </span>
+                  <span>Dashboard</span>
+                </NavLink>
+              )}
 
               {canManage && (
-                <div className="sidebar-nav-group">
-                  <button
-                    type="button"
-                    className={`sidebar-link sidebar-primary-item sidebar-nav-toggle ${isSettingsRoute && !settingsOpen ? "active" : ""
-                      } ${settingsOpen ? "is-expanded" : ""}`}
-                    aria-expanded={settingsOpen}
-                    aria-controls="settings-subnav"
-                    onClick={() => setSettingsOpen((open) => !open)}
-                  >
-                    <span className="sidebar-icon-wrap is-settings" aria-hidden="true">
-                      <span className="material-symbols-outlined">
-                        settings
-                      </span>
-                    </span>
-                    <span>Settings</span>
-                    <span
-                      className={`sidebar-chevron-wrap ${settingsOpen ? "is-open" : ""
-                        }`}
-                      aria-hidden="true"
+                <>
+                  {allowMenuBuilder && (
+                    <NavLink
+                      to="/menu-builder"
+                      className={({ isActive }) =>
+                        `sidebar-link sidebar-primary-item ${isActive ? "active" : ""
+                        }`
+                      }
                     >
-                      <span className="material-symbols-outlined sidebar-chevron">
-                        expand_more
+                      <span className="sidebar-icon-wrap is-menu-builder" aria-hidden="true">
+                        <span className="material-symbols-outlined">widgets</span>
                       </span>
-                    </span>
-                  </button>
-
-                  {settingsOpen && (
-                    <div className="sidebar-subnav-drawer" id="settings-subnav">
-                      <div className="sidebar-subnav">
-                        {navGroups.map(renderGroup)}
-                        <NavLink
-                          to="/departments"
-                          className={({ isActive }) =>
-                            `sidebar-link sidebar-sublink is-violet ${isActive ? "active" : ""
-                            }`
-                          }
-                        >
-                          <span className="sidebar-subicon" aria-hidden="true">
-                            <span className="material-symbols-outlined">
-                              apartment
-                            </span>
-                          </span>
-                          <span>Departments</span>
-                        </NavLink>
-                        <NavLink
-                          to="/roles"
-                          className={({ isActive }) =>
-                            `sidebar-link sidebar-sublink is-rose ${isActive ? "active" : ""
-                            }`
-                          }
-                        >
-                          <span className="sidebar-subicon" aria-hidden="true">
-                            <span className="material-symbols-outlined">
-                              badge
-                            </span>
-                          </span>
-                          <span>Roles</span>
-                        </NavLink>
-                        <NavLink
-                          to="/workstreams"
-                          className={({ isActive }) =>
-                            `sidebar-link sidebar-sublink is-teal ${isActive ? "active" : ""
-                            }`
-                          }
-                        >
-                          <span className="sidebar-subicon" aria-hidden="true">
-                            <span className="material-symbols-outlined">
-                              account_tree
-                            </span>
-                          </span>
-                          <span>Workstreams</span>
-                        </NavLink>
-                        {allowResetPassword && (
-                          <NavLink
-                            to="/reset-password"
-                            className={({ isActive }) =>
-                              `sidebar-link sidebar-sublink is-sky ${isActive ? "active" : ""
-                              }`
-                            }
-                          >
-                            <span className="sidebar-subicon" aria-hidden="true">
-                              <span className="material-symbols-outlined">
-                                lock_reset
-                              </span>
-                            </span>
-                            <span>Reset Password</span>
-                          </NavLink>
-                        )}
-                      </div>
-                    </div>
+                      <span>Menu Builder</span>
+                    </NavLink>
                   )}
 
+                  {allowSettings && (
+                    <div className="sidebar-nav-group">
+                      <button
+                        type="button"
+                        className={`sidebar-link sidebar-primary-item sidebar-nav-toggle ${isSettingsRoute && !settingsOpen ? "active" : ""
+                          } ${settingsOpen ? "is-expanded" : ""}`}
+                        aria-expanded={settingsOpen}
+                        aria-controls="settings-subnav"
+                        onClick={() => setSettingsOpen((open) => !open)}
+                      >
+                        <span className="sidebar-icon-wrap is-settings" aria-hidden="true">
+                          <span className="material-symbols-outlined">
+                            settings
+                          </span>
+                        </span>
+                        <span>Settings</span>
+                        <span
+                          className={`sidebar-chevron-wrap ${settingsOpen ? "is-open" : ""
+                            }`}
+                          aria-hidden="true"
+                        >
+                          <span className="material-symbols-outlined sidebar-chevron">
+                            expand_more
+                          </span>
+                        </span>
+                      </button>
 
-                </div>
+                      {settingsOpen && (
+                        <div className="sidebar-subnav-drawer" id="settings-subnav">
+                          <div className="sidebar-subnav">
+                            {navGroups.map(renderGroup)}
+                            {allowDepartments && (
+                              <NavLink
+                                to="/departments"
+                                className={({ isActive }) =>
+                                  `sidebar-link sidebar-sublink is-violet ${isActive ? "active" : ""
+                                  }`
+                                }
+                              >
+                                <span className="sidebar-subicon" aria-hidden="true">
+                                  <span className="material-symbols-outlined">
+                                    apartment
+                                  </span>
+                                </span>
+                                <span>Departments</span>
+                              </NavLink>
+                            )}
+                            {allowRoles && (
+                              <NavLink
+                                to="/roles"
+                                className={({ isActive }) =>
+                                  `sidebar-link sidebar-sublink is-rose ${isActive ? "active" : ""
+                                  }`
+                                }
+                              >
+                                <span className="sidebar-subicon" aria-hidden="true">
+                                  <span className="material-symbols-outlined">
+                                    badge
+                                  </span>
+                                </span>
+                                <span>Roles</span>
+                              </NavLink>
+                            )}
+                            {allowWorkstreams && (
+                              <NavLink
+                                to="/workstreams"
+                                className={({ isActive }) =>
+                                  `sidebar-link sidebar-sublink is-teal ${isActive ? "active" : ""
+                                  }`
+                                }
+                              >
+                                <span className="sidebar-subicon" aria-hidden="true">
+                                  <span className="material-symbols-outlined">
+                                    account_tree
+                                  </span>
+                                </span>
+                                <span>Workstreams</span>
+                              </NavLink>
+                            )}
+                            {allowResetPassword && (
+                              <NavLink
+                                to="/reset-password"
+                                className={({ isActive }) =>
+                                  `sidebar-link sidebar-sublink is-sky ${isActive ? "active" : ""
+                                  }`
+                                }
+                              >
+                                <span className="sidebar-subicon" aria-hidden="true">
+                                  <span className="material-symbols-outlined">
+                                    lock_reset
+                                  </span>
+                                </span>
+                                <span>Reset Password</span>
+                              </NavLink>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
 
             </nav>

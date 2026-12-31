@@ -18,8 +18,12 @@ import CatalogManagement from './pages/catalog-management.jsx'
 import DirectoryManagement from './pages/directory-management.jsx'
 import BranchDetails from './pages/branch-details.jsx'
 import ResetUserPassword from './pages/reset-user-password.jsx'
+import MenuBuilder from './pages/menu-builder.jsx'
 import { getAuth } from './authApi.js'
-import { canManageDirectory } from './directory-permissions.js'
+import {
+  canManageDirectory,
+  hasMenuAccess,
+} from './directory-permissions.js'
 
 const pageTitles = {
   '/login': 'Sign in | INDEL Insight',
@@ -32,6 +36,7 @@ const pageTitles = {
   '/departments': 'Departments | INDEL Insight',
   '/roles': 'Roles | INDEL Insight',
   '/workstreams': 'Workstreams | INDEL Insight',
+  '/menu-builder': 'Menu Builder | INDEL Insight',
   '/reset-password': 'Reset User Password | INDEL Insight',
   '/users': 'Users List | INDEL Insight',
   '/users/active': 'Users List | INDEL Insight',
@@ -43,7 +48,7 @@ const pageTitles = {
   '/approvals/branches': 'Branch List | INDEL Insight',
 }
 
-function AuthenticatedOnly({ children }) {
+function AuthenticatedOnly({ children, menuKey = null }) {
   const [access, setAccess] = useState('checking')
 
   useEffect(() => {
@@ -52,7 +57,10 @@ function AuthenticatedOnly({ children }) {
     getAuth('access')
       .then((profile) => {
         if (active) {
-          setAccess(canManageDirectory(profile) ? 'allowed' : 'denied')
+          const allowed = menuKey
+            ? hasMenuAccess(profile, menuKey)
+            : canManageDirectory(profile)
+          setAccess(allowed ? 'allowed' : 'denied')
         }
       })
       .catch(() => {
@@ -62,7 +70,7 @@ function AuthenticatedOnly({ children }) {
     return () => {
       active = false
     }
-  }, [])
+  }, [menuKey])
 
   if (access === 'checking') {
     return <p role="status">Checking access...</p>
@@ -145,7 +153,7 @@ function AppRoutes() {
         <Route
           path="/users"
           element={
-            <AuthenticatedOnly>
+            <AuthenticatedOnly menuKey="users_list">
               <DirectoryManagement type="users" />
             </AuthenticatedOnly>
           }
@@ -161,7 +169,7 @@ function AppRoutes() {
         <Route
           path="/branches"
           element={
-            <AuthenticatedOnly>
+            <AuthenticatedOnly menuKey="branches_list">
               <DirectoryManagement type="branches" />
             </AuthenticatedOnly>
           }
@@ -169,7 +177,7 @@ function AppRoutes() {
         <Route
           path="/branches/:branchId"
           element={
-            <AuthenticatedOnly>
+            <AuthenticatedOnly menuKey="branches_list">
               <BranchDetails />
             </AuthenticatedOnly>
           }
@@ -193,7 +201,7 @@ function AppRoutes() {
         <Route
           path="/departments"
           element={
-            <AuthenticatedOnly>
+            <AuthenticatedOnly menuKey="departments">
               <CatalogManagement type="departments" />
             </AuthenticatedOnly>
           }
@@ -201,7 +209,7 @@ function AppRoutes() {
         <Route
           path="/roles"
           element={
-            <AuthenticatedOnly>
+            <AuthenticatedOnly menuKey="roles">
               <CatalogManagement type="roles" />
             </AuthenticatedOnly>
           }
@@ -209,8 +217,16 @@ function AppRoutes() {
         <Route
           path="/workstreams"
           element={
-            <AuthenticatedOnly>
+            <AuthenticatedOnly menuKey="workstreams">
               <CatalogManagement type="workstreams" />
+            </AuthenticatedOnly>
+          }
+        />
+        <Route
+          path="/menu-builder"
+          element={
+            <AuthenticatedOnly>
+              <MenuBuilder />
             </AuthenticatedOnly>
           }
         />
